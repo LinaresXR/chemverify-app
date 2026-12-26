@@ -542,3 +542,24 @@ _st_sb.markdown("""
 }
 </style>
 """, unsafe_allow_html=True)
+
+import streamlit as _st_sb
+_st_sb.markdown("""
+<style>
+[data-testid="stSidebarCollapseButton"],
+[data-testid="collapsedControl"] {
+    position: fixed !important;
+    top: 0.35rem !important;
+    left: 0.35rem !important;
+    z-index: 1001 !important;
+}
+[data-testid="stSidebarCollapseButton"] button,
+[data-testid="collapsedControl"] button {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    width: 2rem !important;
+    height: 2rem !important;
+}
+</style>
+""", unsafe_allow_html=True)
