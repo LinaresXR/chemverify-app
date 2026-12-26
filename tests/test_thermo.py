@@ -4,6 +4,7 @@ from src.thermo import (
     gas_ideal_volumen,
     delta_s_isocorico,
     expansion_adiabatica,
+    temperatura_adiabatica_llama,
 )
 
 
@@ -33,3 +34,10 @@ def test_expansion_adiabatica():
     assert w < 0
     with pytest.raises(ValueError):
         expansion_adiabatica(2.0, 400.0, 10.0, 30.0, gamma=1.0)
+
+
+def test_temperatura_adiabatica_llama():
+    t_est = temperatura_adiabatica_llama("Metano (CH4)", t_inicial_k=298.15, exceso_aire_pct=0.0)
+    assert t_est > 1800.0
+    t_exceso = temperatura_adiabatica_llama("Metano (CH4)", t_inicial_k=298.15, exceso_aire_pct=50.0)
+    assert t_exceso < t_est

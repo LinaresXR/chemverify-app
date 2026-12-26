@@ -54,3 +54,30 @@ def expansion_adiabatica(
     delta_u_j = n_moles * cv_m * (t2_k - t1_k)
     trabajo_j = delta_u_j  # Q = 0 => Delta U = W
     return t2_k, delta_u_j, trabajo_j
+
+
+COMBUSTIBLES_ESTANDAR = {
+    "Metano (CH4)": {"delta_h_comb_kj_mol": -802.3, "cp_gases_j_mol_k": 44.0},
+    "Etanol (C2H5OH)": {"delta_h_comb_kj_mol": -1234.8, "cp_gases_j_mol_k": 52.0},
+    "Propano (C3H8)": {"delta_h_comb_kj_mol": -2044.0, "cp_gases_j_mol_k": 68.0},
+}
+
+
+def temperatura_adiabatica_llama(
+    combustible: str,
+    t_inicial_k: float = 298.15,
+    exceso_aire_pct: float = 0.0,
+) -> float:
+    """Estima T_ad (K) simplificada para combustión completa con aire (Q = 0)."""
+    if combustible not in COMBUSTIBLES_ESTANDAR:
+        raise ValueError(f"Combustible no soportado: {combustible}")
+    if t_inicial_k <= 0:
+        raise ValueError("La temperatura inicial debe ser mayor que 0 K.")
+    if exceso_aire_pct < 0:
+        raise ValueError("El exceso de aire no puede ser negativo.")
+
+    datos = COMBUSTIBLES_ESTANDAR[combustible]
+    q_liberado_j = abs(datos["delta_h_comb_kj_mol"]) * 1000.0
+    factor_dilucion = 1.0 + (exceso_aire_pct / 100.0) * 0.35
+    cp_efectivo = datos["cp_gases_j_mol_k"] * factor_dilucion
+    return t_inicial_k + (q_liberado_j / cp_efectivo)

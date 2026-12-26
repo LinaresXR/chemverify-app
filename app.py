@@ -1,7 +1,14 @@
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
-from src.thermo import R_L_ATM, delta_s_isocorico, expansion_adiabatica, gas_ideal_volumen
+from src.thermo import (
+    COMBUSTIBLES_ESTANDAR,
+    R_L_ATM,
+    delta_s_isocorico,
+    expansion_adiabatica,
+    gas_ideal_volumen,
+    temperatura_adiabatica_llama,
+)
 from src.units import convertir_cantidad, convertir_temperatura_a_kelvin
 
 st.set_page_config(page_title="ChemVerify — Ingeniería Química", page_icon="🧪", layout="wide")
@@ -11,7 +18,7 @@ st.caption("Calculadora y validador físico/dimensional para Ingeniería Químic
 
 modulo = st.sidebar.radio(
     "Módulo",
-    ["Gas Ideal (PV = nRT)", "Entropía Isocórica (ΔS)", "Expansión Adiabática"],
+    ["Gas Ideal (PV = nRT)", "Entropía Isocórica (ΔS)", "Expansión Adiabática", "Temperatura Adiabática de Llama"],
 )
 
 if modulo == "Gas Ideal (PV = nRT)":
@@ -39,9 +46,16 @@ if modulo == "Gas Ideal (PV = nRT)":
         st.success("✅ Coherencia dimensional validada con Pint antes de evaluar PV = nRT.")
 
         reporte = (
-            f"# Reporte ChemVerify — Gas Ideal\n"
-            f"- n: {n:.2f} mol\n- T: {t_val:.2f} {t_unit} ({t_k:.2f} K)\n"
-            f"- P: {p_val:.2f} {p_unit} ({p_atm:.4f} atm)\n- V: {v_out:.4f} {v_unit}\n"
+            f"# Reporte ChemVerify — Gas Ideal
+"
+            f"- n: {n:.2f} mol
+"
+            f"- T: {t_val:.2f} {t_unit} ({t_k:.2f} K)
+"
+            f"- P: {p_val:.2f} {p_unit} ({p_atm:.4f} atm)
+"
+            f"- V: {v_out:.4f} {v_unit}
+"
         )
         st.download_button("Descargar reporte (.md)", reporte, file_name="chemverify_gas_ideal.md")
     except ValueError as e:
@@ -110,5 +124,22 @@ elif modulo == "Expansión Adiabática":
             height=380,
         )
         st.plotly_chart(fig, width="stretch")
+    except ValueError as e:
+        st.error(f"⚠️ Error físico: {e}")
+
+elif modulo == "Temperatura Adiabática de Llama":
+    st.subheader("Estimación Simplificada de Temperatura Adiabática de Llama (Q = 0)")
+    col1, col2, col3 = st.columns(3)
+    combustible = col1.selectbox("Combustible", list(COMBUSTIBLES_ESTANDAR.keys()))
+    t_ini = col2.number_input("T inicial [K]", min_value=1.0, value=298.15, step=10.0)
+    exceso_aire = col3.number_input("Exceso de aire [%]", min_value=0.0, value=0.0, step=10.0)
+
+    try:
+        t_ad = temperatura_adiabatica_llama(combustible, t_inicial_k=t_ini, exceso_aire_pct=exceso_aire)
+        st.metric("Temperatura adiabática estimada (T_ad)", f"{t_ad:.1f} K")
+        if exceso_aire > 0:
+            st.info("ℹ️ El exceso de aire diluye los gases de combustión y reduce T_ad respecto a la condición estequiométrica.")
+        else:
+            st.success("✅ Condición estequiométrica base (sin dilución adicional por exceso de aire).")
     except ValueError as e:
         st.error(f"⚠️ Error físico: {e}")
