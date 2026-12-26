@@ -521,3 +521,31 @@ elif modulo == "Tabla Periódica":
                 ):
                     st.session_state["z_activo"] = e["z"]
                     st.rerun()
+
+import streamlit as _st_fix
+_st_fix.markdown("""
+<style>
+[data-testid="collapsedControl"],
+[data-testid="stSidebarCollapseButton"] button {
+    width: 2.5rem !important;
+    height: 2.5rem !important;
+    min-width: 2.5rem !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 8px !important;
+    overflow: hidden !important;
+}
+[data-testid="collapsedControl"] svg,
+[data-testid="stSidebarCollapseButton"] svg {
+    width: 1.25rem !important;
+    height: 1.25rem !important;
+    flex-shrink: 0 !important;
+}
+[data-testid="collapsedControl"] span,
+[data-testid="stSidebarCollapseButton"] span {
+    font-size: 0 !important;
+    line-height: 0 !important;
+}
+</style>
+""", unsafe_allow_html=True)
