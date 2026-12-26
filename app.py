@@ -268,43 +268,32 @@ elif modulo == "Tabla Periódica":
         "Actínido": "#7a2e4d",
     }
 
-    css_lines = [
-        "<style>",
-        '[data-testid="stButton"] > button { min-height: 48px !important; padding: 2px 3px !important; border-radius: 6px !important; }',
-        '[data-testid="stButton"] > button p { font-size: 0.72rem !important; line-height: 1.05 !important; margin: 0 !important; white-space: pre-line !important; color: #ffffff !important; }',
-    ]
-    for e in ELEMENTOS:
-        bg = colores_grupo.get(e["grupo"], "#333a45")
-        dim = "opacity: 0.28 !important;" if (grupo_sel != "Todos" and e["grupo"] != grupo_sel) else ""
-        ring = "outline: 2px solid #ffffff !important;" if e["z"] == elem_activo["z"] else ""
-        css_lines.append(
-            f'[class*="st-key-pt_tile_{e["z"]}"] button {{ background-color: {bg} !important; border-color: rgba(255,255,255,0.22) !important; {dim} {ring} }}'
-        )
-    css_lines.append("</style>")
-    st.markdown("\n".join(css_lines), unsafe_allow_html=True)
+    # Ficha compacta superior (libera casi todo el ancho para las 18 columnas)
+    bg_act = colores_grupo.get(elem_activo["grupo"], "#1f6f43")
+    en_txt = f"{elem_activo['en']}" if elem_activo.get("en") is not None else "N/D"
+    rho_txt = f"{elem_activo['rho_kg_m3']} kg/m³" if elem_activo.get("rho_kg_m3") is not None else "N/D"
+    tfus_txt = f"{elem_activo['t_fus_k']} K" if elem_activo.get("t_fus_k") is not None else "N/D"
+    teb_txt = f"{elem_activo['t_eb_k']} K" if elem_activo.get("t_eb_k") is not None else "N/D"
 
-    col_ficha, col_tabla = st.columns([1.15, 3.25])
-    with col_ficha:
-        bg_act = colores_grupo.get(elem_activo["grupo"], "#1f6f43")
+    f_card, f_props = st.columns([1.2, 3.8])
+    with f_card:
         st.markdown(
-            f'<div style="background:{bg_act};padding:14px;border-radius:10px;color:#fff;margin-bottom:10px;">'
-            f'<div style="font-size:12px;opacity:0.9;">Z = {elem_activo["z"]} · {estado_actual} a {temp_c:g} °C</div>'
-            f'<div style="font-size:36px;font-weight:800;line-height:1.1;">{elem_activo["simbolo"]}</div>'
-            f'<div style="font-size:17px;font-weight:600;">{elem_activo["nombre"]}</div>'
+            f'<div style="background:{bg_act};padding:12px 14px;border-radius:10px;color:#fff;">'
+            f'<div style="font-size:12px;opacity:0.92;">Z = {elem_activo["z"]} · {estado_actual} a {temp_c:g} °C</div>'
+            f'<div style="display:flex;align-items:baseline;gap:10px;">'
+            f'<span style="font-size:34px;font-weight:800;line-height:1.1;">{elem_activo["simbolo"]}</span>'
+            f'<span style="font-size:18px;font-weight:600;">{elem_activo["nombre"]}</span>'
+            f'</div>'
             f'<div style="font-size:12px;opacity:0.92;">{elem_activo["masa_mol"]} g/mol</div>'
             f'</div>',
             unsafe_allow_html=True,
         )
-        en_txt = f"{elem_activo['en']}" if elem_activo.get("en") is not None else "N/D"
-        rho_txt = f"{elem_activo['rho_kg_m3']} kg/m³" if elem_activo.get("rho_kg_m3") is not None else "N/D"
-        tfus_txt = f"{elem_activo['t_fus_k']} K" if elem_activo.get("t_fus_k") is not None else "N/D"
-        teb_txt = f"{elem_activo['t_eb_k']} K" if elem_activo.get("t_eb_k") is not None else "N/D"
-
-        st.write(f"**Familia:** {elem_activo['grupo']}")
-        st.write(f"**Densidad (ref.):** {rho_txt}")
-        st.write(f"**Electronegatividad:** {en_txt}")
-        st.write(f"**T. fusión:** {tfus_txt}")
-        st.write(f"**T. ebullición:** {teb_txt}")
+    with f_props:
+        p1, p2, p3, p4 = st.columns(4)
+        p1.metric("Familia", elem_activo["grupo"])
+        p2.metric("Densidad (ref.)", rho_txt)
+        p3.metric("Electronegatividad", en_txt)
+        p4.metric("T. fusión / eb.", f"{tfus_txt} / {teb_txt}")
 
         rep_elem = (
             f"# Ficha ChemVerify — {elem_activo['nombre']} ({elem_activo['simbolo']})\n"
@@ -321,26 +310,46 @@ elif modulo == "Tabla Periódica":
             file_name=f"elemento_{elem_activo['simbolo'].lower()}.md",
         )
 
-    with col_tabla:
-        grid_map = {
-            (e["periodo"], e["grupo_col"]): e
-            for e in ELEMENTOS
-            if e.get("periodo") and e.get("grupo_col")
-        }
-        max_fila = max((e.get("periodo", 7) for e in ELEMENTOS), default=7)
+    # CSS sin coincidencia parcial de subcadena (usa [data-testid="stBaseButton-secondary"] y :has)
+    css_lines = [
+        "<style>",
+        '[data-testid="stHorizontalBlock"] { gap: 3px !important; }',
+        '[data-testid="stButton"] > button { min-height: 52px !important; padding: 2px !important; border-radius: 6px !important; }',
+        '[data-testid="stButton"] > button p { font-size: 0.74rem !important; line-height: 1.08 !important; margin: 0 !important; white-space: pre-line !important; color: #ffffff !important; }',
+    ]
+    for e in ELEMENTOS:
+        bg = colores_grupo.get(e["grupo"], "#333a45")
+        dim = "opacity: 0.28 !important;" if (grupo_sel != "Todos" and e["grupo"] != grupo_sel) else ""
+        active_css = (
+            "outline: 2.5px solid #ffffff !important; box-shadow: 0 0 0 2px #0e1117 inset !important; z-index: 2;"
+            if e["z"] == elem_activo["z"]
+            else "outline: none !important; box-shadow: none !important;"
+        )
+        css_lines.append(
+            f'.st-key-pt_tile_{e["z"]} [data-testid="stButton"] > button {{ background-color: {bg} !important; border-color: rgba(255,255,255,0.22) !important; {dim} {active_css} }}'
+        )
+    css_lines.append("</style>")
+    st.markdown("\n".join(css_lines), unsafe_allow_html=True)
 
-        for fila in range(1, max_fila + 1):
-            if fila == 8:
-                st.write("")
-            cols = st.columns(18, gap="small")
-            for c_idx in range(18):
-                e = grid_map.get((fila, c_idx + 1))
-                if not e:
-                    continue
-                if cols[c_idx].button(
-                    f"{e['z']}\n{e['simbolo']}",
-                    key=f"pt_tile_{e['z']}",
-                    use_container_width=True,
-                ):
-                    st.session_state["z_activo"] = e["z"]
-                    st.rerun()
+    grid_map = {
+        (e["periodo"], e["grupo_col"]): e
+        for e in ELEMENTOS
+        if e.get("periodo") and e.get("grupo_col")
+    }
+    max_fila = max((e.get("periodo", 7) for e in ELEMENTOS), default=7)
+
+    for fila in range(1, max_fila + 1):
+        if fila == 8:
+            st.write("")
+        cols = st.columns(18, gap="small")
+        for c_idx in range(18):
+            e = grid_map.get((fila, c_idx + 1))
+            if not e:
+                continue
+            if cols[c_idx].button(
+                f"{e['z']}\n{e['simbolo']}",
+                key=f"pt_tile_{e['z']}",
+                use_container_width=True,
+            ):
+                st.session_state["z_activo"] = e["z"]
+                st.rerun()
