@@ -327,19 +327,30 @@ elif modulo == "Tabla Periódica":
         unsafe_allow_html=True,
     )
 
-    candidatos = buscar_candidatos(consulta, limite=6) if consulta.strip() else []
+    candidatos = buscar_candidatos(consulta, limite=10) if consulta.strip() else []
     if consulta.strip():
         if candidatos:
-            st.caption("Coincidencias (incluye faltas de ortografía y español/inglés):")
-            p_cols = st.columns(len(candidatos))
-            for i, cand in enumerate(candidatos):
-                etiqueta = f"{cand['simbolo']} · {cand['nombre']} (Z={cand['z']})"
-                if p_cols[i].button(etiqueta, key=f"prev_elem_{cand['z']}", use_container_width=True):
-                    st.session_state["z_activo"] = cand["z"]
-                    st.rerun()
+            opciones = [
+                f"{c['simbolo']} — {c['nombre']} (Z={c['z']})" for c in candidatos
+            ]
             if st.session_state.get("consulta_previa") != consulta:
                 st.session_state["z_activo"] = candidatos[0]["z"]
                 st.session_state["consulta_previa"] = consulta
+
+            idx_actual = next(
+                (i for i, c in enumerate(candidatos) if c["z"] == st.session_state["z_activo"]),
+                0,
+            )
+            elegido = st.selectbox(
+                "Resultados sugeridos",
+                opciones,
+                index=idx_actual,
+                key="pt_search_dropdown",
+            )
+            z_elegido = candidatos[opciones.index(elegido)]["z"]
+            if z_elegido != st.session_state["z_activo"]:
+                st.session_state["z_activo"] = z_elegido
+                st.rerun()
         else:
             st.caption("Sin coincidencias cercanas para esa búsqueda.")
     else:
