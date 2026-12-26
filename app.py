@@ -1,7 +1,8 @@
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
-from src.thermo import R_L_ATM, gas_ideal_volumen, delta_s_isocorico, expansion_adiabatica
+from src.thermo import R_L_ATM, delta_s_isocorico, expansion_adiabatica, gas_ideal_volumen
+from src.units import convertir_cantidad, convertir_temperatura_a_kelvin
 
 st.set_page_config(page_title="ChemVerify — Ingeniería Química", page_icon="🧪", layout="wide")
 
@@ -14,20 +15,37 @@ modulo = st.sidebar.radio(
 )
 
 if modulo == "Gas Ideal (PV = nRT)":
-    st.subheader("Cálculo de Volumen — Gas Ideal")
-    col1, col2, col3 = st.columns(3)
+    st.subheader("Cálculo de Volumen — Gas Ideal (con validación Pint)")
+    col1, col2, col3, col4 = st.columns(4)
     n = col1.number_input("Moles (n) [mol]", min_value=0.01, value=2.0, step=0.1)
-    t_c = col2.number_input("Temperatura [°C]", value=25.0, step=1.0)
-    p_atm = col3.number_input("Presión [atm]", min_value=0.01, value=1.5, step=0.1)
+    t_val = col2.number_input("Temperatura", value=25.0, step=1.0)
+    t_unit = col3.selectbox("Unidad T", ["°C", "K", "°F"])
+    p_val = col4.number_input("Presión", min_value=0.01, value=1.5, step=0.1)
+
+    p_col, v_col = st.columns(2)
+    p_unit = p_col.selectbox("Unidad P", ["atm", "bar", "kPa"])
+    v_unit = v_col.selectbox("Unidad V salida", ["L", "mL", "m^3"])
 
     try:
-        t_k, v_l = gas_ideal_volumen(n, t_c, p_atm)
-        c1, c2 = st.columns(2)
+        t_k = convertir_temperatura_a_kelvin(t_val, t_unit)
+        p_atm = convertir_cantidad(p_val, p_unit, "atm")
+        _, v_l = gas_ideal_volumen(n, t_k - 273.15, p_atm)
+        v_out = convertir_cantidad(v_l, "liter", v_unit)
+
+        c1, c2, c3 = st.columns(3)
         c1.metric("Temperatura absoluta (T)", f"{t_k:.2f} K")
-        c2.metric("Volumen (V)", f"{v_l:.2f} L")
-        st.success("✅ Coherencia física: Temperatura convertida a Kelvin antes de aplicar R = 0.08206 L·atm/(mol·K).")
+        c2.metric("Presión normalizada", f"{p_atm:.4f} atm")
+        c3.metric(f"Volumen ({v_unit})", f"{v_out:.4f} {v_unit}")
+        st.success("✅ Coherencia dimensional validada con Pint antes de evaluar PV = nRT.")
+
+        reporte = (
+            f"# Reporte ChemVerify — Gas Ideal\n"
+            f"- n: {n:.2f} mol\n- T: {t_val:.2f} {t_unit} ({t_k:.2f} K)\n"
+            f"- P: {p_val:.2f} {p_unit} ({p_atm:.4f} atm)\n- V: {v_out:.4f} {v_unit}\n"
+        )
+        st.download_button("Descargar reporte (.md)", reporte, file_name="chemverify_gas_ideal.md")
     except ValueError as e:
-        st.error(f"⚠️ Error físico: {e}")
+        st.error(f"⚠️ Error físico/dimensional: {e}")
 
 elif modulo == "Entropía Isocórica (ΔS)":
     st.subheader("Variación de Entropía a Volumen Constante")
@@ -56,7 +74,7 @@ elif modulo == "Expansión Adiabática":
     v1 = col3.number_input("V1 [L]", min_value=0.1, value=10.0, step=1.0)
     v2 = col4.number_input("V2 [L]", min_value=0.1, value=30.0, step=1.0)
 
-    gamma = 5.0 / 3.0
+    gamma = st.selectbox("Relación Cp/Cv (γ)", [("Monoatómico (5/3)", 5.0 / 3.0), ("Diatómico (7/5)", 1.4)], format_func=lambda x: x[0])[1]
 
     try:
         t2, du, w = expansion_adiabatica(n, t1, v1, v2, gamma=gamma)
@@ -91,6 +109,6 @@ elif modulo == "Expansión Adiabática":
             title="Diagrama P–V: Adiabática vs. Isoterma de referencia",
             height=380,
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
     except ValueError as e:
         st.error(f"⚠️ Error físico: {e}")
