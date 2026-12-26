@@ -122,11 +122,13 @@ st.markdown(
      """,
      unsafe_allow_html=True,
  )
- modulo = st.sidebar.radio(
+modulo = st.sidebar.radio(
     "Secciones",
-    ["Gas Ideal (PV = nRT, format_func=lambda m: f"{ICONOS_MODULO.get(m, '•')}  {m}")", "Entropía Isocórica (ΔS)", "Expansión Adiabática", "Temperatura Adiabática de Llama", "Conversor de Unidades", "Tabla Periódica"],
+    modulos_app,
+    index=idx_mod,
+    key="sidebar_modulo_radio",
+    format_func=lambda m: f"{ICONOS_MODULO.get(m, '•')}  {m}",
 )
-
 if modulo == "Gas Ideal (PV = nRT)":
     st.subheader("Cálculo de Volumen — Gas Ideal (con validación Pint)")
     col1, col2, col3, col4 = st.columns(4)
