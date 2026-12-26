@@ -526,25 +526,31 @@ import streamlit as _st_fix
 _st_fix.markdown("""
 <style>
 [data-testid="collapsedControl"],
+[data-testid="collapsedControl"] > button,
 [data-testid="stSidebarCollapseButton"] button {
-    width: 2.5rem !important;
-    height: 2.5rem !important;
-    min-width: 2.5rem !important;
+    position: fixed !important;
+    top: 0.75rem !important;
+    left: 0.75rem !important;
+    z-index: 999 !important;
+    width: 2.35rem !important;
+    height: 2.35rem !important;
+    min-width: 2.35rem !important;
+    margin: 0 !important;
+    padding: 0 !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     border-radius: 8px !important;
-    overflow: hidden !important;
 }
 [data-testid="collapsedControl"] svg,
 [data-testid="stSidebarCollapseButton"] svg {
-    width: 1.25rem !important;
-    height: 1.25rem !important;
+    width: 1.15rem !important;
+    height: 1.15rem !important;
     flex-shrink: 0 !important;
 }
 [data-testid="collapsedControl"] [data-testid="stIconMaterial"],
 [data-testid="stSidebarCollapseButton"] [data-testid="stIconMaterial"] {
-    font-size: 1.25rem !important;
+    font-size: 1.15rem !important;
     line-height: 1 !important;
 }
 </style>
