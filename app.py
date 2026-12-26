@@ -101,24 +101,28 @@ st.caption("Calculadora y validador físico/dimensional para Ingeniería Químic
 st.markdown(
      """
      <style>
-     section[data-testid="stSidebar"],
-     [data-testid="stSidebar"] {
-         min-width: 210px !important;
-         max-width: 230px !important;
-         width: 220px !important;
-     }
-     [data-testid="stSidebar"] [data-testid="stSidebarContent"] {
-         padding: 0.9rem 0.7rem !important;
-     }
-     [data-testid="stSidebar"] [role="radiogroup"] {
-         gap: 0.25rem !important;
-     }
-     [data-testid="stSidebar"] [role="radiogroup"] > label {
-         padding: 0.35rem 0.55rem !important;
-         border-radius: 7px !important;
-         font-size: 0.85rem !important;
-     }
-     </style>
+    section[data-testid="stSidebar"],
+    [data-testid="stSidebar"] {
+        min-width: 245px !important;
+        max-width: 270px !important;
+        width: 255px !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stSidebarContent"] {
+        padding: 0.9rem 0.75rem !important;
+    }
+    [data-testid="stSidebar"] [role="radiogroup"] {
+        gap: 0.3rem !important;
+    }
+    [data-testid="stSidebar"] [role="radiogroup"] > label {
+        display: flex !important;
+        align-items: flex-start !important;
+        gap: 0.45rem !important;
+        padding: 0.38rem 0.55rem !important;
+        border-radius: 7px !important;
+        font-size: 0.85rem !important;
+        line-height: 1.25 !important;
+    }
+    </style>
      """,
      unsafe_allow_html=True,
  )
