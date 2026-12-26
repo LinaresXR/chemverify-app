@@ -270,19 +270,15 @@ elif modulo == "Tabla Periódica":
 
     css_lines = [
         "<style>",
-        ".pt-wrap { overflow-x: auto; padding-bottom: 8px; }",
-        '.pt-wrap [data-testid="stHorizontalBlock"] { gap: 3px !important; min-width: 1080px; flex-wrap: nowrap !important; }',
-        '.pt-wrap [data-testid="stColumn"] { min-width: 56px !important; flex: 1 1 56px !important; padding: 0 !important; }',
-        ".pt-wrap .stButton > button { width: 100% !important; min-height: 54px !important; padding: 2px !important; border-radius: 6px !important; border: 1px solid rgba(255,255,255,0.25) !important; }",
-        ".pt-wrap .stButton > button, .pt-wrap .stButton > button * { color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; opacity: 1 !important; visibility: visible !important; }",
-        ".pt-wrap .stButton > button p { font-size: 0.72rem !important; line-height: 1.08 !important; margin: 0 !important; white-space: pre-line !important; text-align: center !important; }",
+        '[data-testid="stButton"] > button { min-height: 48px !important; padding: 2px 3px !important; border-radius: 6px !important; }',
+        '[data-testid="stButton"] > button p { font-size: 0.72rem !important; line-height: 1.05 !important; margin: 0 !important; white-space: pre-line !important; color: #ffffff !important; }',
     ]
     for e in ELEMENTOS:
         bg = colores_grupo.get(e["grupo"], "#333a45")
         dim = "opacity: 0.28 !important;" if (grupo_sel != "Todos" and e["grupo"] != grupo_sel) else ""
-        ring = "box-shadow: 0 0 0 2px #ffffff inset !important;" if e["z"] == elem_activo["z"] else ""
+        ring = "outline: 2px solid #ffffff !important;" if e["z"] == elem_activo["z"] else ""
         css_lines.append(
-            f'.pt-wrap .st-key-pt_tile_{e["z"]} > button {{ background-color: {bg} !important; {dim} {ring} }}'
+            f'[class*="st-key-pt_tile_{e["z"]}"] button {{ background-color: {bg} !important; border-color: rgba(255,255,255,0.22) !important; {dim} {ring} }}'
         )
     css_lines.append("</style>")
     st.markdown("\n".join(css_lines), unsafe_allow_html=True)
@@ -333,16 +329,18 @@ elif modulo == "Tabla Periódica":
         }
         max_fila = max((e.get("periodo", 7) for e in ELEMENTOS), default=7)
 
-        st.markdown('<div class="pt-wrap">', unsafe_allow_html=True)
         for fila in range(1, max_fila + 1):
             if fila == 8:
-                st.markdown("<div style='height:10px;'></div>", unsafe_allow_html=True)
+                st.write("")
             cols = st.columns(18, gap="small")
             for c_idx in range(18):
                 e = grid_map.get((fila, c_idx + 1))
                 if not e:
                     continue
-                if cols[c_idx].button(f"{e['z']}\n{e['simbolo']}", key=f"pt_tile_{e['z']}"):
+                if cols[c_idx].button(
+                    f"{e['z']}\n{e['simbolo']}",
+                    key=f"pt_tile_{e['z']}",
+                    use_container_width=True,
+                ):
                     st.session_state["z_activo"] = e["z"]
                     st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
