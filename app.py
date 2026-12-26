@@ -46,16 +46,12 @@ if modulo == "Gas Ideal (PV = nRT)":
         st.success("✅ Coherencia dimensional validada con Pint antes de evaluar PV = nRT.")
 
         reporte = (
-            f"# Reporte ChemVerify — Gas Ideal
-"
-            f"- n: {n:.2f} mol
-"
-            f"- T: {t_val:.2f} {t_unit} ({t_k:.2f} K)
-"
-            f"- P: {p_val:.2f} {p_unit} ({p_atm:.4f} atm)
-"
-            f"- V: {v_out:.4f} {v_unit}
-"
+            f"# Reporte ChemVerify — Gas Ideal\n"
+            f"- n: {n:.2f} mol\n"
+            f"- T: {t_val:.2f} {t_unit} ({t_k:.2f} K)\n"
+            f"- P: {p_val:.2f} {p_unit} ({p_atm:.4f} atm)\n"
+            f"- V: {v_out:.4f} {v_unit}\n"
+        )
         )st.download_button("Descargar reporte (.md)", reporte, file_name="chemverify_gas_ideal.md")
     except ValueError as e:
         st.error(f"⚠️ Error físico/dimensional: {e}")
