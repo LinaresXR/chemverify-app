@@ -242,14 +242,15 @@ elif modulo == "Tabla Periódica":
         "Actínido": "#6e1f3f",
     }
 
-    # Barra superior compacta (Búsqueda, Familia, Temperatura en °C y K)
-    b1, b2, b3, b4 = st.columns([2.2, 1.5, 1.0, 0.8])
-    consulta = b1.text_input("Buscar", placeholder="Símbolo, nombre o Z (ej. Fe, C, 26)", label_visibility="collapsed")
+    # Barra superior con etiquetas visibles y compactas
+    b1, b2, b3, b4 = st.columns([2.1, 1.5, 1.05, 0.95])
+    consulta = b1.text_input("Buscar elemento", placeholder="Símbolo, nombre o Z (ej. Fe, C, 26)")
     grupos = ["Todos"] + sorted({e["grupo"] for e in ELEMENTOS})
-    grupo_sel = b2.selectbox("Familia / Grupo", grupos, label_visibility="collapsed")
-    temp_c = b3.number_input("Temperatura (°C)", min_value=-273.15, max_value=6000.0, value=25.0, step=5.0, label_visibility="collapsed")
+    grupo_sel = b2.selectbox("Familia / Grupo", grupos)
+    temp_c = b3.number_input("Temperatura (°C)", min_value=-273.15, max_value=6000.0, value=25.0, step=5.0)
     temp_k = temp_c + 273.15
     b4.markdown(
+        '<div style="font-size:13px;margin-bottom:6px;color:#e6edf3;">Equivalencia</div>'
         f'<div style="padding:7px 10px;border-radius:6px;background:#1e2329;border:1px solid #30363d;'
         f'text-align:center;font-size:13px;color:#e6edf3;"><b>{temp_c:g} °C</b> · {temp_k:.1f} K</div>',
         unsafe_allow_html=True,
