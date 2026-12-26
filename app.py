@@ -9,6 +9,7 @@ from src.thermo import (
     gas_ideal_volumen,
     temperatura_adiabatica_llama,
 )
+from src.periodic_table import ELEMENTOS, buscar_elemento
 from src.units import convertir_cantidad, convertir_temperatura_a_kelvin
 
 st.set_page_config(page_title="ChemVerify — Ingeniería Química", page_icon="🧪", layout="wide")
@@ -18,7 +19,7 @@ st.caption("Calculadora y validador físico/dimensional para Ingeniería Químic
 
 modulo = st.sidebar.radio(
     "Módulo",
-    ["Gas Ideal (PV = nRT)", "Entropía Isocórica (ΔS)", "Expansión Adiabática", "Temperatura Adiabática de Llama"],
+    ["Gas Ideal (PV = nRT)", "Entropía Isocórica (ΔS)", "Expansión Adiabática", "Temperatura Adiabática de Llama", "Conversor de Unidades", "Tabla Periódica"],
 )
 
 if modulo == "Gas Ideal (PV = nRT)":
@@ -160,3 +161,110 @@ elif modulo == "Temperatura Adiabática de Llama":
         st.download_button("Descargar reporte (.md)", reporte_llama, file_name="chemverify_llama.md")
     except ValueError as e:
         st.error(f"⚠️ Error físico: {e}")
+
+
+elif modulo == "Conversor de Unidades":
+    st.subheader("Conversor Dimensional para Ingeniería Química (Pint)")
+    categoria = st.selectbox(
+        "Categoría",
+        [
+            "Temperatura",
+            "Presión",
+            "Energía / Entalpía",
+            "Flujo volumétrico",
+            "Viscosidad dinámica",
+            "Masa",
+            "Volumen",
+            "Longitud",
+        ],
+    )
+
+    if categoria == "Temperatura":
+        c1, c2, c3 = st.columns(3)
+        val = c1.number_input("Valor", value=25.0, step=1.0)
+        u_orig = c2.selectbox("De", ["°C", "K", "°F"])
+        u_dest = c3.selectbox("A", ["K", "°C", "°F"])
+        try:
+            t_k = convertir_temperatura_a_kelvin(val, u_orig)
+            if u_dest == "K":
+                out = t_k
+            elif u_dest == "°C":
+                out = t_k - 273.15
+            else:
+                out = (t_k - 273.15) * 9.0 / 5.0 + 32.0
+            st.metric(f"Resultado ({u_dest})", f"{out:.4f} {u_dest}")
+            rep_u = f"# Reporte ChemVerify — Conversión de Temperatura\n- {val:.4f} {u_orig} = {out:.4f} {u_dest}\n"
+            st.download_button("Descargar reporte (.md)", rep_u, file_name="chemverify_temp.md")
+        except ValueError as e:
+            st.error(f"⚠️ {e}")
+    else:
+        unidades_cat = {
+            "Presión": ["atm", "bar", "Pa", "kPa", "MPa", "psi", "mmHg"],
+            "Energía / Entalpía": ["J", "kJ", "cal", "kcal", "BTU", "kWh"],
+            "Flujo volumétrico": ["L/min", "m^3/h", "gal/min", "L/s"],
+            "Viscosidad dinámica": ["Pa*s", "cP", "P"],
+            "Masa": ["kg", "g", "lb", "t"],
+            "Volumen": ["L", "mL", "m^3", "gal"],
+            "Longitud": ["m", "cm", "mm", "km", "in", "ft"],
+        }
+        lista_u = unidades_cat[categoria]
+        c1, c2, c3 = st.columns(3)
+        val = c1.number_input("Valor", value=1.0, step=0.5)
+        u_orig = c2.selectbox("De", lista_u, index=0)
+        u_dest = c3.selectbox("A", lista_u, index=min(1, len(lista_u) - 1))
+        try:
+            out = convertir_cantidad(val, u_orig, u_dest)
+            st.metric(f"Resultado ({u_dest})", f"{out:.6g} {u_dest}")
+            st.success("✅ Conversión dimensional validada con Pint.")
+            rep_u = (
+                f"# Reporte ChemVerify — Conversión ({categoria})\n"
+                f"- {val:.6g} {u_orig} = {out:.6g} {u_dest}\n"
+            )
+            st.download_button("Descargar reporte (.md)", rep_u, file_name="chemverify_conversion.md")
+        except ValueError as e:
+            st.error(f"⚠️ Error dimensional: {e}")
+
+elif modulo == "Tabla Periódica":
+    st.subheader("Tabla Periódica y Propiedades Físico-Químicas")
+    c_bus, c_grp = st.columns([2, 1])
+    consulta = c_bus.text_input("Buscar por símbolo, nombre o Z", placeholder="Ej. Fe, Oxígeno, 26")
+    grupos = ["Todos"] + sorted({e["grupo"] for e in ELEMENTOS})
+    grupo_sel = c_grp.selectbox("Filtrar por grupo", grupos)
+
+    elementos_filtrados = [
+        e for e in ELEMENTOS if grupo_sel == "Todos" or e["grupo"] == grupo_sel
+    ]
+    encontrado = buscar_elemento(consulta) if consulta.strip() else None
+    elem_activo = encontrado or (elementos_filtrados[0] if elementos_filtrados else ELEMENTOS[0])
+
+    if consulta.strip() and not encontrado:
+        st.warning("No se encontró coincidencia exacta; mostrando el primer elemento del filtro.")
+
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Elemento", f"{elem_activo['simbolo']} — {elem_activo['nombre']}")
+    m2.metric("Z / Masa molar", f"{elem_activo['z']} / {elem_activo['masa_mol']} g/mol")
+    m3.metric("Densidad (ref.)", f"{elem_activo['rho_kg_m3']} kg/m³")
+    en_txt = f"{elem_activo['en']}" if elem_activo["en"] is not None else "N/D"
+    m4.metric("Electronegatividad", en_txt)
+
+    st.caption(
+        f"Grupo: {elem_activo['grupo']} · Estado a 25 °C: {elem_activo['estado_25c']} · "
+        f"T_fusión: {elem_activo['t_fus_k']} K · T_ebullición: {elem_activo['t_eb_k']} K"
+    )
+
+    rep_elem = (
+        f"# Ficha ChemVerify — {elem_activo['nombre']} ({elem_activo['simbolo']})\n"
+        f"- Número atómico (Z): {elem_activo['z']}\n"
+        f"- Masa molar: {elem_activo['masa_mol']} g/mol\n"
+        f"- Grupo: {elem_activo['grupo']}\n"
+        f"- Estado a 25 °C: {elem_activo['estado_25c']}\n"
+        f"- Densidad: {elem_activo['rho_kg_m3']} kg/m³\n"
+        f"- T fusión: {elem_activo['t_fus_k']} K | T ebullición: {elem_activo['t_eb_k']} K\n"
+    )
+    st.download_button(
+        "Descargar ficha (.md)",
+        rep_elem,
+        file_name=f"elemento_{elem_activo['simbolo'].lower()}.md",
+    )
+
+    st.dataframe(elementos_filtrados, width="stretch", hide_index=True)
