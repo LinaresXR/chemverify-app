@@ -9,7 +9,7 @@ from src.thermo import (
     gas_ideal_volumen,
     temperatura_adiabatica_llama,
 )
-from src.periodic_table import ELEMENTOS, buscar_elemento
+from src.periodic_table import ELEMENTOS, buscar_elemento, estado_en_temperatura
 from src.units import convertir_cantidad, convertir_temperatura_a_kelvin
 
 st.set_page_config(page_title="ChemVerify — Ingeniería Química", page_icon="🧪", layout="wide")
@@ -225,46 +225,129 @@ elif modulo == "Conversor de Unidades":
             st.error(f"⚠️ Error dimensional: {e}")
 
 elif modulo == "Tabla Periódica":
-    st.subheader("Tabla Periódica y Propiedades Físico-Químicas")
-    c_bus, c_grp = st.columns([2, 1])
-    consulta = c_bus.text_input("Buscar por símbolo, nombre o Z", placeholder="Ej. Fe, Oxígeno, 26")
+    st.subheader("Tabla Periódica Interactiva (estilo Ptable)")
+
+    col_ctrl1, col_ctrl2, col_ctrl3 = st.columns([2, 1.4, 1.4])
+    consulta = col_ctrl1.text_input("Buscar por símbolo, nombre o Z", placeholder="Ej. Fe, Oxígeno, 26")
     grupos = ["Todos"] + sorted({e["grupo"] for e in ELEMENTOS})
-    grupo_sel = c_grp.selectbox("Filtrar por grupo", grupos)
+    grupo_sel = col_ctrl2.selectbox("Familia / Grupo", grupos)
+    temp_c = col_ctrl3.slider("Temperatura ( °C )", min_value=-260, max_value=3500, value=25, step=5)
+    temp_k = temp_c + 273.15
 
-    elementos_filtrados = [
-        e for e in ELEMENTOS if grupo_sel == "Todos" or e["grupo"] == grupo_sel
-    ]
+    opciones_elem = [f"{e['z']} — {e['simbolo']} ({e['nombre']})" for e in ELEMENTOS]
     encontrado = buscar_elemento(consulta) if consulta.strip() else None
-    elem_activo = encontrado or (elementos_filtrados[0] if elementos_filtrados else ELEMENTOS[0])
+    default_idx = 0
+    if encontrado:
+        default_idx = next((i for i, e in enumerate(ELEMENTOS) if e["z"] == encontrado["z"]), 0)
 
-    if consulta.strip() and not encontrado:
-        st.warning("No se encontró coincidencia exacta; mostrando el primer elemento del filtro.")
+    sel_label = st.selectbox("Elemento seleccionado", opciones_elem, index=default_idx)
+    elem_activo = ELEMENTOS[opciones_elem.index(sel_label)]
+    estado_actual = estado_en_temperatura(elem_activo, temp_k)
 
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Elemento", f"{elem_activo['simbolo']} — {elem_activo['nombre']}")
-    m2.metric("Z / Masa molar", f"{elem_activo['z']} / {elem_activo['masa_mol']} g/mol")
-    m3.metric("Densidad (ref.)", f"{elem_activo['rho_kg_m3']} kg/m³")
-    en_txt = f"{elem_activo['en']}" if elem_activo["en"] is not None else "N/D"
-    m4.metric("Electronegatividad", en_txt)
+    colores_grupo = {
+        "No metal": "#1f6f43",
+        "Gas noble": "#4a3b7a",
+        "Metal alcalino": "#8a4b14",
+        "Alcalinotérreo": "#7a6414",
+        "Metal postransición": "#2c5e7a",
+        "Metaloide": "#2b6e6c",
+        "Halógeno": "#2d4f8a",
+        "Metal de transición": "#7d2d3b",
+    }
 
-    st.caption(
-        f"Grupo: {elem_activo['grupo']} · Estado a 25 °C: {elem_activo['estado_25c']} · "
-        f"T_fusión: {elem_activo['t_fus_k']} K · T_ebullición: {elem_activo['t_eb_k']} K"
-    )
+    # Mapa 18x7
+    grid_map = {
+        (e["periodo"], e["grupo_col"]): e
+        for e in ELEMENTOS
+        if 1 <= e.get("periodo", 0) <= 7 and 1 <= e.get("grupo_col", 0) <= 18
+    }
 
-    rep_elem = (
-        f"# Ficha ChemVerify — {elem_activo['nombre']} ({elem_activo['simbolo']})\n"
-        f"- Número atómico (Z): {elem_activo['z']}\n"
-        f"- Masa molar: {elem_activo['masa_mol']} g/mol\n"
-        f"- Grupo: {elem_activo['grupo']}\n"
-        f"- Estado a 25 °C: {elem_activo['estado_25c']}\n"
-        f"- Densidad: {elem_activo['rho_kg_m3']} kg/m³\n"
-        f"- T fusión: {elem_activo['t_fus_k']} K | T ebullición: {elem_activo['t_eb_k']} K\n"
-    )
-    st.download_button(
-        "Descargar ficha (.md)",
-        rep_elem,
-        file_name=f"elemento_{elem_activo['simbolo'].lower()}.md",
-    )
+    celdas_html = []
+    for fila in range(1, 8):
+        for col in range(1, 19):
+            e = grid_map.get((fila, col))
+            if not e:
+                celdas_html.append('<div class="pt-empty"></div>')
+                continue
+            est = estado_en_temperatura(e, temp_k)
+            bg = colores_grupo.get(e["grupo"], "#333a45")
+            dim = "opacity: 0.25;" if (grupo_sel != "Todos" and e["grupo"] != grupo_sel) else ""
+            active = "outline: 2px solid #ffffff; transform: scale(1.04); z-index: 2;" if e["z"] == elem_activo["z"] else ""
+            badge = {"Sólido": "S", "Líquido": "L", "Gas": "G"}.get(est, "?")
+            celdas_html.append(
+                f'<div class="pt-cell" style="background:{bg};{dim}{active}" title="{e["nombre"]} ({est})">'
+                f'<div class="pt-top"><span>{e["z"]}</span><span>{badge}</span></div>'
+                f'<div class="pt-sym">{e["simbolo"]}</div>'
+                f'<div class="pt-mass">{e["masa_mol"]:.2f}</div>'
+                f'</div>'
+            )
 
-    st.dataframe(elementos_filtrados, width="stretch", hide_index=True)
+    grid_html = f"""
+    <style>
+      .pt-grid {{
+        display: grid;
+        grid-template-columns: repeat(18, minmax(0, 1fr));
+        gap: 4px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }}
+      .pt-empty {{ min-height: 58px; }}
+      .pt-cell {{
+        min-height: 58px;
+        border-radius: 6px;
+        padding: 4px 5px;
+        color: #f4f6f8;
+        border: 1px solid rgba(255,255,255,0.14);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }}
+      .pt-top {{ display: flex; justify-content: space-between; font-size: 10px; opacity: 0.9; }}
+      .pt-sym {{ font-size: 15px; font-weight: 700; line-height: 1.05; text-align: center; }}
+      .pt-mass {{ font-size: 9px; text-align: center; opacity: 0.88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+      .pt-legend {{ display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: #cbd5e1; }}
+    </style>
+    <div class="pt-grid">{"".join(celdas_html)}</div>
+    <div class="pt-legend">
+      <span><b>S</b> = Sólido</span>
+      <span><b>L</b> = Líquido</span>
+      <span><b>G</b> = Gas</span>
+      <span>Nota: catálogo base ampliable a los 118 elementos.</span>
+    </div>
+    """
+
+    col_ficha, col_tabla = st.columns([1.15, 2.85])
+    with col_ficha:
+        bg_act = colores_grupo.get(elem_activo["grupo"], "#1f6f43")
+        st.markdown(
+            f'<div style="background:{bg_act};padding:14px;border-radius:10px;color:#fff;margin-bottom:10px;">'
+            f'<div style="font-size:13px;opacity:0.9;">Z = {elem_activo["z"]} · {estado_actual} a {temp_c} °C</div>'
+            f'<div style="font-size:38px;font-weight:800;line-height:1.1;">{elem_activo["simbolo"]}</div>'
+            f'<div style="font-size:18px;font-weight:600;">{elem_activo["nombre"]}</div>'
+            f'<div style="font-size:13px;opacity:0.92;">{elem_activo["masa_mol"]} g/mol</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        en_txt = f"{elem_activo['en']}" if elem_activo["en"] is not None else "N/D"
+        st.write(f"**Familia:** {elem_activo['grupo']}")
+        st.write(f"**Densidad (ref.):** {elem_activo['rho_kg_m3']} kg/m³")
+        st.write(f"**Electronegatividad:** {en_txt}")
+        st.write(f"**T. fusión:** {elem_activo['t_fus_k']} K")
+        st.write(f"**T. ebullición:** {elem_activo['t_eb_k']} K")
+
+        rep_elem = (
+            f"# Ficha ChemVerify — {elem_activo['nombre']} ({elem_activo['simbolo']})\n"
+            f"- Z: {elem_activo['z']} | Masa molar: {elem_activo['masa_mol']} g/mol\n"
+            f"- Familia: {elem_activo['grupo']}\n"
+            f"- Estado a {temp_c} °C ({temp_k:.2f} K): {estado_actual}\n"
+            f"- Densidad (ref.): {elem_activo['rho_kg_m3']} kg/m³\n"
+            f"- Electronegatividad: {en_txt}\n"
+            f"- T_fusión: {elem_activo['t_fus_k']} K | T_ebullición: {elem_activo['t_eb_k']} K\n"
+        )
+        st.download_button(
+            "Descargar ficha (.md)",
+            rep_elem,
+            file_name=f"elemento_{elem_activo['simbolo'].lower()}.md",
+        )
+
+    with col_tabla:
+        st.components.v1.html(grid_html, height=495, scrolling=True)
