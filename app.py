@@ -270,7 +270,7 @@ elif modulo == "Tabla Periódica":
     # CSS estilo Ptable: casillas compactas y selector exacto (evita marcar 50-56 al elegir 5)
     css_lines = [
         "<style>",
-        '.block-container { padding-top: 1.2rem !important; max-width: 98% !important; }',
+        '.block-container { padding-top: 3.6rem !important; max-width: 98% !important; }',
         '[data-testid="stHorizontalBlock"] { gap: 3px !important; }',
         '[data-testid="stColumn"] { min-width: 0 !important; }',
         '[data-testid="stButton"] > button { '
