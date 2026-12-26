@@ -230,11 +230,8 @@ elif modulo == "Tabla Periódica":
     if "z_activo" not in st.session_state:
         st.session_state["z_activo"] = 1
 
-    def seleccionar_elemento(z_val: int):
-        st.session_state["z_activo"] = z_val
-
     col_ctrl1, col_ctrl2, col_ctrl3 = st.columns([2, 1.4, 1.2])
-    consulta = col_ctrl1.text_input("Búsqueda rápida (opcional)", placeholder="Ej. Fe, Oxígeno, 26")
+    consulta = col_ctrl1.text_input("Buscar por símbolo, nombre o Z", placeholder="Ej. Fe, Oxígeno, 26")
     grupos = ["Todos"] + sorted({e["grupo"] for e in ELEMENTOS})
     grupo_sel = col_ctrl2.selectbox("Familia / Grupo", grupos)
     temp_c = col_ctrl3.number_input(
@@ -246,16 +243,28 @@ elif modulo == "Tabla Periódica":
     )
     temp_k = temp_c + 273.15
 
-    # Si el usuario escribe en búsqueda rápida, actualizar el elemento activo
     if consulta.strip():
         encontrado = buscar_elemento(consulta)
         if encontrado:
             st.session_state["z_activo"] = encontrado["z"]
 
-    elem_activo = next(
-        (e for e in ELEMENTOS if e["z"] == st.session_state["z_activo"]),
-        ELEMENTOS[0],
+    # Selector rápido sin recargar la página (accesos directos + lista completa)
+    accesos_iq = [1, 6, 7, 8, 11, 13, 16, 17, 26, 29, 78, 79]
+    cols_q = st.columns(len(accesos_iq))
+    for i, z_q in enumerate(accesos_iq):
+        el_q = next((e for e in ELEMENTOS if e["z"] == z_q), None)
+        if el_q:
+            if cols_q[i].button(el_q["simbolo"], key=f"quick_{z_q}", use_container_width=True):
+                st.session_state["z_activo"] = z_q
+
+    opciones = [f"{e['z']} · {e['simbolo']} — {e['nombre']}" for e in ELEMENTOS]
+    idx_actual = next(
+        (i for i, e in enumerate(ELEMENTOS) if e["z"] == st.session_state["z_activo"]),
+        0,
     )
+    sel_txt = st.selectbox("Seleccionar elemento (1–118)", opciones, index=idx_actual, key="pt_select")
+    elem_activo = ELEMENTOS[opciones.index(sel_txt)]
+    st.session_state["z_activo"] = elem_activo["z"]
     estado_actual = estado_en_temperatura(elem_activo, temp_k)
 
     colores_grupo = {
@@ -271,19 +280,47 @@ elif modulo == "Tabla Periódica":
         "Actínido": "#7a2e4d",
     }
 
-    # Botones compactos para que quepan 18 columnas sin desbordarse
-    st.markdown(
-        """
-        <style>
-        div[data-testid="stHorizontalBlock"] div.stButton > button {
-            padding: 0.22rem 0.1rem;
-            min-height: 2.3rem;
-            font-size: 0.72rem;
-            line-height: 1.05;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
+    grid_map = {
+        (e["periodo"], e["grupo_col"]): e
+        for e in ELEMENTOS
+        if e.get("periodo") and e.get("grupo_col")
+    }
+    max_fila = max((e.get("periodo", 7) for e in ELEMENTOS), default=7)
+
+    celdas = []
+    for fila in range(1, max_fila + 1):
+        if fila == 8:
+            for _ in range(18):
+                celdas.append('<div class="pt-gap"></div>')
+        for col in range(1, 19):
+            e = grid_map.get((fila, col))
+            if not e:
+                celdas.append('<div class="pt-empty"></div>')
+                continue
+            est = estado_en_temperatura(e, temp_k)
+            bg = colores_grupo.get(e["grupo"], "#333a45")
+            dim = "opacity:0.22;" if (grupo_sel != "Todos" and e["grupo"] != grupo_sel) else ""
+            active = "outline:2px solid #fff;transform:scale(1.06);z-index:2;" if e["z"] == elem_activo["z"] else ""
+            badge = {"Sólido": "S", "Líquido": "L", "Gas": "G"}.get(est, "·")
+            celdas.append(
+                f'<div class="pt-cell" style="background:{bg};{dim}{active}" title="{e["nombre"]} ({est})">'
+                f'<div class="pt-top"><span>{e["z"]}</span><span>{badge}</span></div>'
+                f'<div class="pt-sym">{e["simbolo"]}</div>'
+                f'<div class="pt-mass">{e["masa_mol"]:.1f}</div>'
+                f'</div>'
+            )
+
+    grid_html = (
+        '<style>'
+        '.pt-grid{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:3px;font-family:-apple-system,sans-serif;}'
+        '.pt-empty{min-height:46px;}.pt-gap{min-height:10px;}'
+        '.pt-cell{min-height:46px;border-radius:5px;padding:3px 4px;color:#f8fafc;'
+        'border:1px solid rgba(255,255,255,0.16);display:flex;flex-direction:column;justify-content:space-between;}'
+        '.pt-top{display:flex;justify-content:space-between;font-size:9px;opacity:0.9;}'
+        '.pt-sym{font-size:13px;font-weight:700;text-align:center;line-height:1.05;}'
+        '.pt-mass{font-size:8px;text-align:center;opacity:0.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+        '</style>'
+        f'<div class="pt-grid">{"".join(celdas)}</div>'
     )
 
     col_ficha, col_tabla = st.columns([1.15, 3.05])
@@ -291,10 +328,10 @@ elif modulo == "Tabla Periódica":
         bg_act = colores_grupo.get(elem_activo["grupo"], "#1f6f43")
         st.markdown(
             f'<div style="background:{bg_act};padding:14px;border-radius:10px;color:#fff;margin-bottom:10px;">'
-            f'<div style="font-size:13px;opacity:0.9;">Z = {elem_activo["z"]} · {estado_actual} a {temp_c:g} °C</div>'
-            f'<div style="font-size:38px;font-weight:800;line-height:1.1;">{elem_activo["simbolo"]}</div>'
-            f'<div style="font-size:18px;font-weight:600;">{elem_activo["nombre"]}</div>'
-            f'<div style="font-size:13px;opacity:0.92;">{elem_activo["masa_mol"]} g/mol</div>'
+            f'<div style="font-size:12px;opacity:0.9;">Z = {elem_activo["z"]} · {estado_actual} a {temp_c:g} °C</div>'
+            f'<div style="font-size:36px;font-weight:800;line-height:1.1;">{elem_activo["simbolo"]}</div>'
+            f'<div style="font-size:17px;font-weight:600;">{elem_activo["nombre"]}</div>'
+            f'<div style="font-size:12px;opacity:0.92;">{elem_activo["masa_mol"]} g/mol</div>'
             f'</div>',
             unsafe_allow_html=True,
         )
@@ -325,29 +362,4 @@ elif modulo == "Tabla Periódica":
         )
 
     with col_tabla:
-        grid_map = {
-            (e["periodo"], e["grupo_col"]): e
-            for e in ELEMENTOS
-            if e.get("periodo") and e.get("grupo_col")
-        }
-        max_fila = max((e.get("periodo", 7) for e in ELEMENTOS), default=7)
-
-        for fila in range(1, max_fila + 1):
-            if fila == 8:
-                st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
-            cols = st.columns(18, gap="small")
-            for c_idx in range(18):
-                e = grid_map.get((fila, c_idx + 1))
-                if not e:
-                    continue
-                if grupo_sel != "Todos" and e["grupo"] != grupo_sel:
-                    continue
-                tipo = "primary" if e["z"] == elem_activo["z"] else "secondary"
-                cols[c_idx].button(
-                    f"{e['simbolo']}\n{e['z']}",
-                    key=f"elem_btn_{e['z']}",
-                    on_click=seleccionar_elemento,
-                    args=(e["z"],),
-                    type=tipo,
-                    use_container_width=True,
-                )
+        st.components.v1.html(grid_html, height=540, scrolling=False)
