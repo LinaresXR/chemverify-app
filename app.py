@@ -522,36 +522,34 @@ elif modulo == "Tabla Periódica":
                     st.session_state["z_activo"] = e["z"]
                     st.rerun()
 
-import streamlit as _st_fix
-_st_fix.markdown("""
+import streamlit as _st_hdr
+_st_hdr.markdown("""
 <style>
+[data-testid="stHeader"] {
+background: transparent !important;
+height: 3rem !important;
+}
 [data-testid="collapsedControl"],
 [data-testid="collapsedControl"] > button,
 [data-testid="stSidebarCollapseButton"] button {
-    position: fixed !important;
-    top: 0.75rem !important;
-    left: 0.75rem !important;
-    z-index: 999 !important;
-    width: 2.35rem !important;
-    height: 2.35rem !important;
-    min-width: 2.35rem !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    border-radius: 8px !important;
+position: fixed !important;
+top: 0.65rem !important;
+left: 1rem !important;
+z-index: 1000 !important;
+width: 2rem !important;
+height: 2rem !important;
+min-width: 2rem !important;
+padding: 0 !important;
+margin: 0 !important;
+background: rgba(255, 255, 255, 0.06) !important;
+border: 1px solid rgba(255, 255, 255, 0.12) !important;
+border-radius: 6px !important;
+box-shadow: none !important;
 }
 [data-testid="collapsedControl"] svg,
 [data-testid="stSidebarCollapseButton"] svg {
-    width: 1.15rem !important;
-    height: 1.15rem !important;
-    flex-shrink: 0 !important;
-}
-[data-testid="collapsedControl"] [data-testid="stIconMaterial"],
-[data-testid="stSidebarCollapseButton"] [data-testid="stIconMaterial"] {
-    font-size: 1.15rem !important;
-    line-height: 1 !important;
+width: 1rem !important;
+height: 1rem !important;
 }
 </style>
 """, unsafe_allow_html=True)
