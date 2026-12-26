@@ -341,18 +341,21 @@ elif modulo == "Tabla Periódica":
                 (i for i, c in enumerate(candidatos) if c["z"] == st.session_state["z_activo"]),
                 0,
             )
-            elegido = st.selectbox(
-                "Resultados sugeridos",
-                opciones,
-                index=idx_actual,
-                key="pt_search_dropdown",
-            )
+            with b1:
+                elegido = st.selectbox(
+                    "Coincidencias",
+                    opciones,
+                    index=idx_actual,
+                    key="pt_search_dropdown",
+                    label_visibility="collapsed",
+                )
             z_elegido = candidatos[opciones.index(elegido)]["z"]
             if z_elegido != st.session_state["z_activo"]:
                 st.session_state["z_activo"] = z_elegido
                 st.rerun()
         else:
-            st.caption("Sin coincidencias cercanas para esa búsqueda.")
+            with b1:
+                st.caption("Sin coincidencias cercanas.")
     else:
         st.session_state["consulta_previa"] = ""
 
