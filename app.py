@@ -138,8 +138,9 @@ ETIQUETAS_SIDEBAR = {
     "Tabla Periódica": "Tabla Periódica",
 }
 modulo = st.sidebar.radio(
+    "Secciones",
     modulos_app,
-    index=idx_mod,
+    index=int(idx_mod),
     key="sidebar_modulo_radio",
     format_func=lambda m: f"{ICONOS_MODULO.get(m, '•')} {ETIQUETAS_SIDEBAR.get(m, m)}",
 )
