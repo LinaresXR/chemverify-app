@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; background: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .pt-grid { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 3px; }
+  .pt-empty { min-height: 46px; }
+  .pt-gap { grid-column: 1 / -1; height: 8px; }
+  .pt-cell {
+    min-height: 46px; border-radius: 5px; padding: 3px 4px; color: #f8fafc;
+    border: 1px solid rgba(255,255,255,0.16); display: flex; flex-direction: column;
+    justify-content: space-between; cursor: pointer; user-select: none;
+  }
+  .pt-cell:hover { transform: scale(1.05); border-color: #ffffff; }
+  .pt-active { outline: 2px solid #ffffff; }
+  .pt-dim { opacity: 0.22; }
+  .pt-top { display: flex; justify-content: space-between; font-size: 9px; opacity: 0.92; }
+  .pt-sym { font-size: 13px; font-weight: 700; text-align: center; line-height: 1.05; }
+  .pt-mass { font-size: 8px; text-align: center; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+  function sendToStreamlit(type, payload) {
+    window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type: type }, payload), "*");
+  }
+  function setComponentValue(val) {
+    sendToStreamlit("streamlit:setComponentValue", { value: val, dataType: "json" });
+  }
+  function setFrameHeight(h) {
+    sendToStreamlit("streamlit:setFrameHeight", { height: h });
+  }
+
+  window.addEventListener("message", (event) => {
+    const data = event.data;
+    if (!data || data.type !== "streamlit:render") return;
+    const { elements, activeZ, grupoSel, colores } = data.args;
+    const map = {};
+    let maxFila = 7;
+    for (const e of elements) {
+      if (e.periodo && e.grupo_col) {
+        map[`${e.periodo}-${e.grupo_col}`] = e;
+        if (e.periodo > maxFila) maxFila = e.periodo;
+      }
+    }
+    const root = document.getElementById("app");
+    const grid = document.createElement("div");
+    grid.className = "pt-grid";
+
+    for (let fila = 1; fila <= maxFila; fila++) {
+      if (fila === 8) {
+        const gap = document.createElement("div");
+        gap.className = "pt-gap";
+        grid.appendChild(gap);
+      }
+      for (let col = 1; col <= 18; col++) {
+        const e = map[`${fila}-${col}`];
+        if (!e) {
+          const empty = document.createElement("div");
+          empty.className = "pt-empty";
+          grid.appendChild(empty);
+          continue;
+        }
+        const cell = document.createElement("div");
+        cell.className = "pt-cell" + (e.z === activeZ ? " pt-active" : "") + (grupoSel !== "Todos" && e.grupo !== grupoSel ? " pt-dim" : "");
+        cell.style.background = colores[e.grupo] || "#333a45";
+        cell.title = `${e.nombre} (Z=${e.z})`;
+        cell.innerHTML = `<div class="pt-top"><span>${e.z}</span><span>${e.badge || "·"}</span></div><div class="pt-sym">${e.simbolo}</div><div class="pt-mass">${Number(e.masa_mol).toFixed(1)}</div>`;
+        cell.onclick = () => setComponentValue(e.z);
+        grid.appendChild(cell);
+      }
+    }
+    root.innerHTML = "";
+    root.appendChild(grid);
+    setFrameHeight(document.body.scrollHeight + 8);
+  });
+
+  sendToStreamlit("streamlit:componentReady", { apiVersion: 1 });
+</script>
+</body>
+</html>
