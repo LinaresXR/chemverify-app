@@ -14,7 +14,7 @@ from src.units import convertir_cantidad, convertir_temperatura_a_kelvin
 st.set_page_config(page_title="ChemVerify — Ingeniería Química", page_icon="🧪", layout="wide")
 
 st.title("🧪 ChemVerify")
-st.caption("Calculadora y validador físico/dimensional para Ingeniería Química (CUCEI)")
+st.caption("Calculadora y validador físico/dimensional para Ingeniería Química")
 
 modulo = st.sidebar.radio(
     "Módulo",

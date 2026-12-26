@@ -1,8 +1,8 @@
 # ChemVerify
 
-Calculadora y validador físico/dimensional para Ingeniería Química (CUCEI), enfocada en detectar errores de unidades, signos y supuestos termodinámicos antes de confiar en un resultado.
+Calculadora y validador físico/dimensional para Ingeniería Química, enfocada en detectar errores de unidades, signos y supuestos termodinámicos antes de confiar en un resultado.
 
-- Demo en vivo: https://chemverify-cucei.streamlit.app
+- Demo en vivo: https://chemverify-app.streamlit.app
 
 ## Módulos
 - **Gas Ideal (PV = nRT):** Conversión dimensional con `Pint`, normalización a `atm`/`K` y descarga de reporte Markdown.
