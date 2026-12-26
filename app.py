@@ -229,7 +229,7 @@ elif modulo == "Tabla Periódica":
     st.subheader("Tabla Periódica Interactiva")
 
     if "z_activo" not in st.session_state:
-        st.session_state["z_activo"] = 6  # Carbono por defecto para probar rápido
+        st.session_state["z_activo"] = 6
 
     col_ctrl1, col_ctrl2, col_ctrl3 = st.columns([2, 1.4, 1.2])
     consulta = col_ctrl1.text_input("Buscar por símbolo, nombre o Z", placeholder="Ej. Fe, Oxígeno, 26")
@@ -268,53 +268,24 @@ elif modulo == "Tabla Periódica":
         "Actínido": "#7a2e4d",
     }
 
-    # CSS para botones compactos sin truncar símbolos y con color por familia
-    css_rules = [
-        """
-                <style>
-        .pt-wrap { overflow-x: auto; padding-bottom: 6px; }
-        .pt-wrap [data-testid="stHorizontalBlock"] {
-            gap: 3px !important;
-            min-width: 1080px;
-        }
-        .pt-wrap [data-testid="column"] {
-            min-width: 0 !important;
-            padding: 0 !important;
-        }
-        .pt-wrap .stButton > button {
-            width: 100%;
-            min-height: 52px;
-            padding: 2px 1px !important;
-            border-radius: 5px !important;
-            border: 1px solid rgba(255,255,255,0.22) !important;
-            color: #f8fafc !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            overflow: visible !important;
-        }
-        .pt-wrap .stButton > button > div,
-        .pt-wrap .stButton > button p {
-            color: #f8fafc !important;
-            font-size: 0.72rem !important;
-            line-height: 1.05 !important;
-            margin: 0 !important;
-            white-space: pre-line !important;
-            text-align: center !important;
-            visibility: visible !important;
-            opacity: 1 !important;
-        }
-        </style>
-        """
+    css_lines = [
+        "<style>",
+        ".pt-wrap { overflow-x: auto; padding-bottom: 8px; }",
+        '.pt-wrap [data-testid="stHorizontalBlock"] { gap: 3px !important; min-width: 1080px; flex-wrap: nowrap !important; }',
+        '.pt-wrap [data-testid="stColumn"] { min-width: 56px !important; flex: 1 1 56px !important; padding: 0 !important; }',
+        ".pt-wrap .stButton > button { width: 100% !important; min-height: 54px !important; padding: 2px !important; border-radius: 6px !important; border: 1px solid rgba(255,255,255,0.25) !important; }",
+        ".pt-wrap .stButton > button, .pt-wrap .stButton > button * { color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; opacity: 1 !important; visibility: visible !important; }",
+        ".pt-wrap .stButton > button p { font-size: 0.72rem !important; line-height: 1.08 !important; margin: 0 !important; white-space: pre-line !important; text-align: center !important; }",
     ]
     for e in ELEMENTOS:
         bg = colores_grupo.get(e["grupo"], "#333a45")
-        dim = "opacity:0.28;" if (grupo_sel != "Todos" and e["grupo"] != grupo_sel) else ""
-        ring = "box-shadow: 0 0 0 2px #ffffff inset;" if e["z"] == elem_activo["z"] else ""
-        css_rules.append(
-            f'<style>.st-key-pt_tile_{e["z"]} button {{ background: {bg} !important; {dim} {ring} }}</style>'
+        dim = "opacity: 0.28 !important;" if (grupo_sel != "Todos" and e["grupo"] != grupo_sel) else ""
+        ring = "box-shadow: 0 0 0 2px #ffffff inset !important;" if e["z"] == elem_activo["z"] else ""
+        css_lines.append(
+            f'.pt-wrap .st-key-pt_tile_{e["z"]} > button {{ background-color: {bg} !important; {dim} {ring} }}'
         )
-    st.markdown("\n".join(css_rules), unsafe_allow_html=True)
+    css_lines.append("</style>")
+    st.markdown("\n".join(css_lines), unsafe_allow_html=True)
 
     col_ficha, col_tabla = st.columns([1.15, 3.25])
     with col_ficha:
@@ -371,8 +342,7 @@ elif modulo == "Tabla Periódica":
                 e = grid_map.get((fila, c_idx + 1))
                 if not e:
                     continue
-                label = f"{e['z']}\n{e['simbolo']}"
-                if cols[c_idx].button(label, key=f"pt_tile_{e['z']}"):
+                if cols[c_idx].button(f"{e['z']}\n{e['simbolo']}", key=f"pt_tile_{e['z']}"):
                     st.session_state["z_activo"] = e["z"]
                     st.rerun()
-        st.markdown('</div>', unsafe_allow_html=True)
+        st.markdown("</div>", unsafe_allow_html=True)
