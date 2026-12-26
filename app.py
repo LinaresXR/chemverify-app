@@ -542,10 +542,10 @@ _st_fix.markdown("""
     height: 1.25rem !important;
     flex-shrink: 0 !important;
 }
-[data-testid="collapsedControl"] span,
-[data-testid="stSidebarCollapseButton"] span {
-    font-size: 0 !important;
-    line-height: 0 !important;
+[data-testid="collapsedControl"] [data-testid="stIconMaterial"],
+[data-testid="stSidebarCollapseButton"] [data-testid="stIconMaterial"] {
+    font-size: 1.25rem !important;
+    line-height: 1 !important;
 }
 </style>
 """, unsafe_allow_html=True)
