@@ -297,6 +297,7 @@ elif modulo == "Tabla Periódica":
         )
     css_lines.append("</style>")
     st.markdown("\n".join(css_lines), unsafe_allow_html=True)
+    st.markdown('<style>[data-testid="stHeaderActionElements"] { display: none !important; }.stMarkdown h1 a, .stMarkdown h2 a, .stMarkdown h3 a { display: none !important; }</style>', unsafe_allow_html=True)
 
     # Layout principal Ptable: Panel izquierdo (tarjeta + tabla de propiedades) | Derecha (cuadrícula 18x9)
     col_panel, col_grid = st.columns([1.05, 3.95], gap="small")
