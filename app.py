@@ -72,6 +72,13 @@ elif modulo == "Entropía Isocórica (ΔS)":
             st.success("✅ Signo correcto: al calentar a volumen constante, la entropía aumenta (ΔS > 0).")
         else:
             st.info("ℹ️ Proceso isotérmico: ΔS = 0 J/K.")
+        reporte_s = (
+            f"# Reporte ChemVerify — Entropía Isocórica\n"
+            f"- n: {n:.2f} mol\n"
+            f"- T1: {t1:.2f} K | T2: {t2:.2f} K\n"
+            f"- ΔS (Cv = 1.5 R): {ds:.2f} J/K\n"
+        )
+        st.download_button("Descargar reporte (.md)", reporte_s, file_name="chemverify_entropia_isocorica.md")
     except ValueError as e:
         st.error(f"⚠️ Error físico: {e}")
 
@@ -119,6 +126,14 @@ elif modulo == "Expansión Adiabática":
             height=380,
         )
         st.plotly_chart(fig, width="stretch")
+        reporte_adia = (
+            f"# Reporte ChemVerify — Expansión Adiabática\n"
+            f"- n: {n:.2f} mol | γ: {gamma:.4f}\n"
+            f"- T1: {t1:.2f} K -> T2: {t2:.2f} K\n"
+            f"- V1: {v1:.2f} L -> V2: {v2:.2f} L\n"
+            f"- ΔU: {du:.2f} J | W: {w:.2f} J\n"
+        )
+        st.download_button("Descargar reporte (.md)", reporte_adia, file_name="chemverify_expansion_adiabatica.md")
     except ValueError as e:
         st.error(f"⚠️ Error físico: {e}")
 
@@ -136,5 +151,12 @@ elif modulo == "Temperatura Adiabática de Llama":
             st.info("ℹ️ El exceso de aire diluye los gases de combustión y reduce T_ad respecto a la condición estequiométrica.")
         else:
             st.success("✅ Condición estequiométrica base (sin dilución adicional por exceso de aire).")
+        reporte_llama = (
+            f"# Reporte ChemVerify — Temperatura Adiabática de Llama\n"
+            f"- Combustible: {combustible}\n"
+            f"- T inicial: {t_ini:.2f} K | Exceso de aire: {exceso_aire:.1f}%\n"
+            f"- T_ad estimada: {t_ad:.1f} K\n"
+        )
+        st.download_button("Descargar reporte (.md)", reporte_llama, file_name="chemverify_llama.md")
     except ValueError as e:
         st.error(f"⚠️ Error físico: {e}")
