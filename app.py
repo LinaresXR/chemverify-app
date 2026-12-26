@@ -98,7 +98,7 @@ st.set_page_config(page_title="ChemVerify — Ingeniería Química", page_icon="
 st.title("🧪 ChemVerify")
 st.caption("Calculadora y validador físico/dimensional para Ingeniería Química")
 
- st.markdown(
+st.markdown(
      """
      <style>
      section[data-testid="stSidebar"],
