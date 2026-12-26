@@ -129,12 +129,19 @@ st.markdown(
 modulos_app = list(ICONOS_MODULO.keys())
 modulo_prev = st.session_state.get("modulo_activo", modulos_app[0])
 idx_mod = modulos_app.index(modulo_prev) if modulo_prev in modulos_app else 0
+ETIQUETAS_SIDEBAR = {
+    "Gas Ideal (PV = nRT)": "Gas Ideal",
+    "Entropía Isocórica (ΔS)": "Entropía (ΔS)",
+    "Expansión Adiabática": "Exp. Adiabática",
+    "Temperatura Adiabática de Llama": "Temp. de Llama",
+    "Conversor de Unidades": "Unidades",
+    "Tabla Periódica": "Tabla Periódica",
+}
 modulo = st.sidebar.radio(
-    "Secciones",
     modulos_app,
     index=idx_mod,
     key="sidebar_modulo_radio",
-    format_func=lambda m: f"{ICONOS_MODULO.get(m, '•')}  {m}",
+    format_func=lambda m: f"{ICONOS_MODULO.get(m, '•')} {ETIQUETAS_SIDEBAR.get(m, m)}",
 )
 if modulo == "Gas Ideal (PV = nRT)":
     st.subheader("Cálculo de Volumen — Gas Ideal (con validación Pint)")
