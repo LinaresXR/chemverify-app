@@ -23,10 +23,12 @@
 <body>
 <div id="app"></div>
 <script>
+  let lastClick = null;
   function sendToStreamlit(type, payload) {
     window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type: type }, payload), "*");
   }
   function setComponentValue(val) {
+    lastClick = val;
     sendToStreamlit("streamlit:setComponentValue", { value: val, dataType: "json" });
   }
   function setFrameHeight(h) {
@@ -36,7 +38,12 @@
   window.addEventListener("message", (event) => {
     const data = event.data;
     if (!data || data.type !== "streamlit:render") return;
-    const { elements, activeZ, grupoSel, colores } = data.args;
+    const args = data.args || {};
+    const elements = args.elements || [];
+    const activeZ = args.activeZ;
+    const grupoSel = args.grupoSel || "Todos";
+    const colores = args.colores || {};
+
     const map = {};
     let maxFila = 7;
     for (const e of elements) {
@@ -64,17 +71,23 @@
           continue;
         }
         const cell = document.createElement("div");
-        cell.className = "pt-cell" + (e.z === activeZ ? " pt-active" : "") + (grupoSel !== "Todos" && e.grupo !== grupoSel ? " pt-dim" : "");
+        const isActive = Number(e.z) === Number(activeZ);
+        const isDim = grupoSel !== "Todos" && e.grupo !== grupoSel;
+        cell.className = "pt-cell" + (isActive ? " pt-active" : "") + (isDim ? " pt-dim" : "");
         cell.style.background = colores[e.grupo] || "#333a45";
         cell.title = `${e.nombre} (Z=${e.z})`;
         cell.innerHTML = `<div class="pt-top"><span>${e.z}</span><span>${e.badge || "·"}</span></div><div class="pt-sym">${e.simbolo}</div><div class="pt-mass">${Number(e.masa_mol).toFixed(1)}</div>`;
-        cell.onclick = () => setComponentValue(e.z);
+        cell.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          setComponentValue(Number(e.z));
+        });
         grid.appendChild(cell);
       }
     }
     root.innerHTML = "";
     root.appendChild(grid);
-    setFrameHeight(document.body.scrollHeight + 8);
+    setFrameHeight(document.body.scrollHeight + 12);
   });
 
   sendToStreamlit("streamlit:componentReady", { apiVersion: 1 });
