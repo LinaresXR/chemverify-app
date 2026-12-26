@@ -1,3 +1,74 @@
+import difflib
+import unicodedata
+
+ALIASES_ES = {
+    "hidrogeno": 1, "helio": 2, "litio": 3, "berilio": 4, "boro": 5,
+    "carbono": 6, "nitrogeno": 7, "oxigeno": 8, "fluor": 9, "neon": 10,
+    "sodio": 11, "magnesio": 12, "aluminio": 13, "silicio": 14, "fosforo": 15,
+    "azufre": 16, "cloro": 17, "argon": 18, "potasio": 19, "calcio": 20,
+    "escandio": 21, "titanio": 22, "vanadio": 23, "cromo": 24, "manganeso": 25,
+    "hierro": 26, "cobalto": 27, "niquel": 28, "cobre": 29, "cinc": 30, "zinc": 30,
+    "galio": 31, "germanio": 32, "arsenico": 33, "selenio": 34, "bromo": 35,
+    "kripton": 36, "cripton": 36, "rubidio": 37, "estroncio": 38, "itrio": 39,
+    "circonio": 40, "zirconio": 40, "niobio": 41, "molibdeno": 42, "tecnecio": 43,
+    "rutenio": 44, "rodio": 45, "paladio": 46, "plata": 47, "cadmio": 48,
+    "indio": 49, "estano": 50, "antimonio": 51, "telurio": 52, "yodo": 53,
+    "xenon": 54, "cesio": 55, "bario": 56, "lantano": 57, "cerio": 58,
+    "praseodimio": 59, "neodimio": 60, "prometio": 61, "samario": 62, "europio": 63,
+    "gadolinio": 64, "terbio": 65, "disprosio": 66, "holmio": 67, "erbio": 68,
+    "tulio": 69, "iterbio": 70, "lutecio": 71, "hafnio": 72, "tantalo": 73,
+    "wolframio": 74, "tungsteno": 74, "renio": 75, "osmio": 76, "iridio": 77,
+    "platino": 78, "oro": 79, "mercurio": 80, "talio": 81, "plomo": 82,
+    "bismuto": 83, "polonio": 84, "astato": 85, "radon": 86, "francio": 87,
+    "radio": 88, "actinio": 89, "torio": 90, "protactinio": 91, "uranio": 92,
+    "neptunio": 93, "plutonio": 94, "americio": 95, "curio": 96, "berkelio": 97,
+    "californio": 98, "einstenio": 99, "fermio": 100, "mendelevio": 101,
+    "nobelio": 102, "laurencio": 103, "rutherfordio": 104, "dubnio": 105,
+    "seaborgio": 106, "bohrio": 107, "hasio": 108, "meitnerio": 109,
+    "darmstatio": 110, "roentgenio": 111, "copernicio": 112, "nihonio": 113,
+    "flerovio": 114, "moscovio": 115, "livermorio": 116, "teneso": 117, "oganeson": 118,
+}
+
+def _norm_txt(s: str) -> str:
+    s = unicodedata.normalize("NFKD", s.strip().lower())
+    return "".join(ch for ch in s if not unicodedata.combining(ch))
+
+def buscar_candidatos(texto: str, limite: int = 6):
+    q = _norm_txt(texto)
+    if not q:
+        return []
+    if q.isdigit():
+        z_num = int(q)
+        exact = [e for e in ELEMENTOS if e["z"] == z_num]
+        if exact:
+            return exact[:limite]
+
+    scored = []
+    for e in ELEMENTOS:
+        sym = _norm_txt(e["simbolo"])
+        nom = _norm_txt(e["nombre"])
+        alias_es = next((k for k, v in ALIASES_ES.items() if v == e["z"]), "")
+        score = 0.0
+        if q == sym:
+            score = 1.25
+        elif q == nom or q == alias_es:
+            score = 1.15
+        elif sym.startswith(q):
+            score = 1.05
+        elif nom.startswith(q) or (alias_es and alias_es.startswith(q)):
+            score = 0.98
+        elif q in nom or (alias_es and q in alias_es):
+            score = 0.88
+        else:
+            r_nom = difflib.SequenceMatcher(None, q, nom).ratio()
+            r_es = difflib.SequenceMatcher(None, q, alias_es).ratio() if alias_es else 0.0
+            score = max(r_nom, r_es)
+        if score >= 0.56:
+            scored.append((score, e))
+
+    scored.sort(key=lambda item: (-item[0], item[1]["z"]))
+    return [e for _, e in scored[:limite]]
+
 import streamlit.components.v1 as components
 import numpy as np
 import plotly.graph_objects as go
@@ -256,10 +327,23 @@ elif modulo == "Tabla Periódica":
         unsafe_allow_html=True,
     )
 
+    candidatos = buscar_candidatos(consulta, limite=6) if consulta.strip() else []
     if consulta.strip():
-        encontrado = buscar_elemento(consulta)
-        if encontrado:
-            st.session_state["z_activo"] = encontrado["z"]
+        if candidatos:
+            st.caption("Coincidencias (incluye faltas de ortografía y español/inglés):")
+            p_cols = st.columns(len(candidatos))
+            for i, cand in enumerate(candidatos):
+                etiqueta = f"{cand['simbolo']} · {cand['nombre']} (Z={cand['z']})"
+                if p_cols[i].button(etiqueta, key=f"prev_elem_{cand['z']}", use_container_width=True):
+                    st.session_state["z_activo"] = cand["z"]
+                    st.rerun()
+            if st.session_state.get("consulta_previa") != consulta:
+                st.session_state["z_activo"] = candidatos[0]["z"]
+                st.session_state["consulta_previa"] = consulta
+        else:
+            st.caption("Sin coincidencias cercanas para esa búsqueda.")
+    else:
+        st.session_state["consulta_previa"] = ""
 
     elem_activo = next(
         (e for e in ELEMENTOS if e["z"] == st.session_state["z_activo"]),
