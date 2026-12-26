@@ -1,5 +1,7 @@
+import numpy as np
+import plotly.graph_objects as go
 import streamlit as st
-from src.thermo import gas_ideal_volumen, delta_s_isocorico, expansion_adiabatica
+from src.thermo import R_L_ATM, gas_ideal_volumen, delta_s_isocorico, expansion_adiabatica
 
 st.set_page_config(page_title="ChemVerify — Ingeniería Química", page_icon="🧪", layout="wide")
 
@@ -54,8 +56,10 @@ elif modulo == "Expansión Adiabática":
     v1 = col3.number_input("V1 [L]", min_value=0.1, value=10.0, step=1.0)
     v2 = col4.number_input("V2 [L]", min_value=0.1, value=30.0, step=1.0)
 
+    gamma = 5.0 / 3.0
+
     try:
-        t2, du, w = expansion_adiabatica(n, t1, v1, v2)
+        t2, du, w = expansion_adiabatica(n, t1, v1, v2, gamma=gamma)
         c1, c2, c3 = st.columns(3)
         c1.metric("T2", f"{t2:.2f} K")
         c2.metric("ΔU", f"{du:.2f} J")
@@ -64,5 +68,29 @@ elif modulo == "Expansión Adiabática":
             st.success("✅ Expansión: el gas se enfría (T2 < T1) y hace trabajo sobre el entorno (W < 0).")
         else:
             st.success("✅ Compresión: el gas se calienta (T2 > T1) y recibe trabajo (W > 0).")
+
+        v_grid = np.linspace(min(v1, v2), max(v1, v2), 100)
+        p1_atm = (n * R_L_ATM * t1) / v1
+        p_adia = p1_atm * ((v1 / v_grid) ** gamma)
+        p_iso = (n * R_L_ATM * t1) / v_grid
+
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(x=v_grid, y=p_adia, mode="lines", name="Adiabática (P·V^γ = cte)"))
+        fig.add_trace(
+            go.Scatter(
+                x=v_grid,
+                y=p_iso,
+                mode="lines",
+                name=f"Isoterma T1 ({t1:.0f} K)",
+                line=dict(dash="dash"),
+            )
+        )
+        fig.update_layout(
+            xaxis_title="Volumen V [L]",
+            yaxis_title="Presión P [atm]",
+            title="Diagrama P–V: Adiabática vs. Isoterma de referencia",
+            height=380,
+        )
+        st.plotly_chart(fig, use_container_width=True)
     except ValueError as e:
         st.error(f"⚠️ Error físico: {e}")
