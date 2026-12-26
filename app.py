@@ -525,17 +525,19 @@ elif modulo == "Tabla Periódica":
 st.markdown(
     """
     <style>
+    section[data-testid="stSidebar"][aria-collapsed="true"] {
+        width: 0px !important;
+        min-width: 0px !important;
+        flex: 0 0 0px !important;
+        overflow: hidden !important;
+        padding: 0 !important;
+        border: none !important;
+    }
     [data-testid="stAppViewContainer"] > .main,
     section[data-testid="stMain"] {
-        margin-left: 0 !important;
-        padding-left: 0 !important;
+        flex: 1 1 auto !important;
         width: 100% !important;
         max-width: 100% !important;
-    }
-    section[data-testid="stMain"] .block-container {
-        max-width: 100% !important;
-        padding-left: 2rem !important;
-        padding-right: 2rem !important;
     }
     </style>
     """,
