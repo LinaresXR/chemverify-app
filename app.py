@@ -249,44 +249,33 @@ elif modulo == "Tabla Periódica":
         if encontrado:
             st.session_state["z_activo"] = encontrado["z"]
 
-    # Accesos rápidos (sin recargar)
-    accesos_iq = [1, 6, 7, 8, 11, 13, 16, 17, 26, 29, 78, 79]
-    cols_q = st.columns(len(accesos_iq))
-    for i, z_q in enumerate(accesos_iq):
-        el_q = next((e for e in ELEMENTOS if e["z"] == z_q), None)
-        if el_q and cols_q[i].button(el_q["simbolo"], key=f"quick_{z_q}", use_container_width=True):
-            st.session_state["z_activo"] = z_q
-
-    # Selector nativo por fila en tabla (clic directo sin recargar)
-    filas_tabla = [
-        {
-            "Z": e["z"],
-            "Símbolo": e["simbolo"],
-            "Nombre": e["nombre"],
-            "Familia": e["grupo"],
-            "Masa (g/mol)": e["masa_mol"],
-            "Densidad (kg/m³)": e.get("rho_kg_m3"),
-        }
-        for e in ELEMENTOS
-        if grupo_sel == "Todos" or e["grupo"] == grupo_sel
-    ]
-    idx_sel = next(
-        (i for i, row in enumerate(filas_tabla) if row["Z"] == st.session_state["z_activo"]),
+    # Selector nativo sin recargar (funciona en Safari y Streamlit Cloud)
+    elementos_visibles = [
+        e for e in ELEMENTOS if grupo_sel == "Todos" or e["grupo"] == grupo_sel
+    ] or ELEMENTOS
+    etiquetas = [f"{e['simbolo']} ({e['z']})" for e in elementos_visibles]
+    idx_def = next(
+        (i for i, e in enumerate(elementos_visibles) if e["z"] == st.session_state["z_activo"]),
         0,
     )
-    evento = st.dataframe(
-        filas_tabla,
-        use_container_width=True,
-        hide_index=True,
-        on_select="rerun",
-        selection_mode="single-row",
-        key="pt_table_select",
-    )
-    selected_rows = evento.selection.rows if getattr(evento, "selection", None) else []
-    if selected_rows:
-        st.session_state["z_activo"] = filas_tabla[selected_rows[0]]["Z"]
-    elif idx_sel < len(filas_tabla):
-        pass
+
+    if hasattr(st, "pills"):
+        elegido = st.pills(
+            "Selección rápida sin recargar",
+            etiquetas,
+            default=etiquetas[idx_def],
+            key="pt_pills",
+        )
+        if elegido:
+            z_elegido = int(elegido.split("(")[-1].rstrip(")"))
+            st.session_state["z_activo"] = z_elegido
+    else:
+        accesos_iq = [1, 6, 7, 8, 11, 13, 16, 17, 26, 29, 78, 79]
+        cols_q = st.columns(len(accesos_iq))
+        for i, z_q in enumerate(accesos_iq):
+            el_q = next((e for e in ELEMENTOS if e["z"] == z_q), None)
+            if el_q and cols_q[i].button(el_q["simbolo"], key=f"quick_{z_q}", use_container_width=True):
+                st.session_state["z_activo"] = z_q
 
     elem_activo = next(
         (e for e in ELEMENTOS if e["z"] == st.session_state["z_activo"]),
@@ -387,3 +376,6 @@ elif modulo == "Tabla Periódica":
             f'<div class="pt-grid">{"".join(celdas)}</div>'
         )
         st.components.v1.html(grid_html, height=540, scrolling=False)
+
+    with st.expander("Ver tabla completa de datos"):
+        st.dataframe(elementos_visibles, use_container_width=True, hide_index=True)
