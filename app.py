@@ -271,11 +271,11 @@ elif modulo == "Tabla Periódica":
     # CSS para botones compactos sin truncar símbolos y con color por familia
     css_rules = [
         """
-        <style>
+                <style>
         .pt-wrap { overflow-x: auto; padding-bottom: 6px; }
         .pt-wrap [data-testid="stHorizontalBlock"] {
             gap: 3px !important;
-            min-width: 980px;
+            min-width: 1080px;
         }
         .pt-wrap [data-testid="column"] {
             min-width: 0 !important;
@@ -283,14 +283,26 @@ elif modulo == "Tabla Periódica":
         }
         .pt-wrap .stButton > button {
             width: 100%;
-            min-height: 50px;
+            min-height: 52px;
             padding: 2px 1px !important;
             border-radius: 5px !important;
-            border: 1px solid rgba(255,255,255,0.18) !important;
+            border: 1px solid rgba(255,255,255,0.22) !important;
+            color: #f8fafc !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            overflow: visible !important;
+        }
+        .pt-wrap .stButton > button > div,
+        .pt-wrap .stButton > button p {
             color: #f8fafc !important;
             font-size: 0.72rem !important;
             line-height: 1.05 !important;
+            margin: 0 !important;
             white-space: pre-line !important;
+            text-align: center !important;
+            visibility: visible !important;
+            opacity: 1 !important;
         }
         </style>
         """
