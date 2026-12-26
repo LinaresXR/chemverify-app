@@ -521,3 +521,17 @@ elif modulo == "Tabla Periódica":
                 ):
                     st.session_state["z_activo"] = e["z"]
                     st.rerun()
+
+st.markdown(
+    """
+    <style>
+    .stMain .block-container,
+    [data-testid="stAppViewBlockContainer"] {
+        max-width: 100% !important;
+        padding-left: 2.5rem !important;
+        padding-right: 2.5rem !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
