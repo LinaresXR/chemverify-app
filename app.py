@@ -1,3 +1,12 @@
+ICONOS_MODULO = {
+    "Gas Ideal (PV = nRT)": "🫧",
+    "Entropía Isocórica (ΔS)": "📉",
+    "Expansión Adiabática": "💨",
+    "Temperatura Adiabática de Llama": "🔥",
+    "Conversor de Unidades": "⚖️",
+    "Tabla Periódica": "⚛️",
+}
+
 import difflib
 import unicodedata
 
@@ -89,9 +98,33 @@ st.set_page_config(page_title="ChemVerify — Ingeniería Química", page_icon="
 st.title("🧪 ChemVerify")
 st.caption("Calculadora y validador físico/dimensional para Ingeniería Química")
 
-modulo = st.sidebar.radio(
-    "Módulo",
-    ["Gas Ideal (PV = nRT)", "Entropía Isocórica (ΔS)", "Expansión Adiabática", "Temperatura Adiabática de Llama", "Conversor de Unidades", "Tabla Periódica"],
+ st.markdown(
+     """
+     <style>
+     section[data-testid="stSidebar"],
+     [data-testid="stSidebar"] {
+         min-width: 210px !important;
+         max-width: 230px !important;
+         width: 220px !important;
+     }
+     [data-testid="stSidebar"] [data-testid="stSidebarContent"] {
+         padding: 0.9rem 0.7rem !important;
+     }
+     [data-testid="stSidebar"] [role="radiogroup"] {
+         gap: 0.25rem !important;
+     }
+     [data-testid="stSidebar"] [role="radiogroup"] > label {
+         padding: 0.35rem 0.55rem !important;
+         border-radius: 7px !important;
+         font-size: 0.85rem !important;
+     }
+     </style>
+     """,
+     unsafe_allow_html=True,
+ )
+ modulo = st.sidebar.radio(
+    "Secciones",
+    ["Gas Ideal (PV = nRT, format_func=lambda m: f"{ICONOS_MODULO.get(m, '•')}  {m}")", "Entropía Isocórica (ΔS)", "Expansión Adiabática", "Temperatura Adiabática de Llama", "Conversor de Unidades", "Tabla Periódica"],
 )
 
 if modulo == "Gas Ideal (PV = nRT)":
