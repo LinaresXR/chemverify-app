@@ -52,7 +52,8 @@ if modulo == "Gas Ideal (PV = nRT)":
             f"- P: {p_val:.2f} {p_unit} ({p_atm:.4f} atm)\n"
             f"- V: {v_out:.4f} {v_unit}\n"
         )
-        )st.download_button("Descargar reporte (.md)", reporte, file_name="chemverify_gas_ideal.md")
+        )
+        st.download_button("Descargar reporte (.md)", reporte, file_name="chemverify_gas_ideal.md")
     except ValueError as e:
         st.error(f"⚠️ Error físico/dimensional: {e}")
 
