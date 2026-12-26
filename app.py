@@ -226,23 +226,34 @@ elif modulo == "Conversor de Unidades":
             st.error(f"⚠️ Error dimensional: {e}")
 
 elif modulo == "Tabla Periódica":
-    st.subheader("Tabla Periódica Interactiva")
-
     if "z_activo" not in st.session_state:
-        st.session_state["z_activo"] = 6
+        st.session_state["z_activo"] = 1
 
-    col_ctrl1, col_ctrl2, col_ctrl3 = st.columns([2, 1.4, 1.2])
-    consulta = col_ctrl1.text_input("Buscar por símbolo, nombre o Z", placeholder="Ej. Fe, Oxígeno, 26")
+    colores_grupo = {
+        "No metal": "#1b5e20",
+        "Gas noble": "#4a148c",
+        "Metal alcalino": "#7f3b00",
+        "Alcalinotérreo": "#6d5f00",
+        "Metal postransición": "#0d47a1",
+        "Metaloide": "#006064",
+        "Halógeno": "#1a3a6b",
+        "Metal de transición": "#6b1d2f",
+        "Lantánido": "#4b5320",
+        "Actínido": "#6e1f3f",
+    }
+
+    # Barra superior compacta (Búsqueda, Familia, Temperatura en °C y K)
+    b1, b2, b3, b4 = st.columns([2.2, 1.5, 1.0, 0.8])
+    consulta = b1.text_input("Buscar", placeholder="Símbolo, nombre o Z (ej. Fe, C, 26)", label_visibility="collapsed")
     grupos = ["Todos"] + sorted({e["grupo"] for e in ELEMENTOS})
-    grupo_sel = col_ctrl2.selectbox("Familia / Grupo", grupos)
-    temp_c = col_ctrl3.number_input(
-        "Temperatura (°C)",
-        min_value=-273.15,
-        max_value=6000.0,
-        value=25.0,
-        step=5.0,
-    )
+    grupo_sel = b2.selectbox("Familia / Grupo", grupos, label_visibility="collapsed")
+    temp_c = b3.number_input("Temperatura (°C)", min_value=-273.15, max_value=6000.0, value=25.0, step=5.0, label_visibility="collapsed")
     temp_k = temp_c + 273.15
+    b4.markdown(
+        f'<div style="padding:7px 10px;border-radius:6px;background:#1e2329;border:1px solid #30363d;'
+        f'text-align:center;font-size:13px;color:#e6edf3;"><b>{temp_c:g} °C</b> · {temp_k:.1f} K</div>',
+        unsafe_allow_html=True,
+    )
 
     if consulta.strip():
         encontrado = buscar_elemento(consulta)
@@ -255,45 +266,71 @@ elif modulo == "Tabla Periódica":
     )
     estado_actual = estado_en_temperatura(elem_activo, temp_k)
 
-    colores_grupo = {
-        "No metal": "#1f6f43",
-        "Gas noble": "#4a3b7a",
-        "Metal alcalino": "#8a4b14",
-        "Alcalinotérreo": "#7a6414",
-        "Metal postransición": "#2c5e7a",
-        "Metaloide": "#2b6e6c",
-        "Halógeno": "#2d4f8a",
-        "Metal de transición": "#7d2d3b",
-        "Lantánido": "#4f5d2f",
-        "Actínido": "#7a2e4d",
-    }
+    # CSS estilo Ptable: casillas compactas y selector exacto (evita marcar 50-56 al elegir 5)
+    css_lines = [
+        "<style>",
+        '.block-container { padding-top: 1.2rem !important; max-width: 98% !important; }',
+        '[data-testid="stHorizontalBlock"] { gap: 3px !important; }',
+        '[data-testid="stColumn"] { min-width: 0 !important; }',
+        '[data-testid="stButton"] > button { '
+        '  height: 46px !important; min-height: 46px !important; '
+        '  padding: 2px 1px !important; border-radius: 3px !important; '
+        '  border: 1px solid rgba(255,255,255,0.22) !important; '
+        '  box-shadow: none !important; }',
+        '[data-testid="stButton"] > button p { '
+        '  font-size: 0.72rem !important; font-weight: 700 !important; '
+        '  line-height: 1.08 !important; margin: 0 !important; '
+        '  white-space: pre-line !important; text-align: center !important; '
+        '  color: #ffffff !important; }',
+    ]
+    for e in ELEMENTOS:
+        bg = colores_grupo.get(e["grupo"], "#2d333b")
+        dim = "opacity: 0.22 !important;" if (grupo_sel != "Todos" and e["grupo"] != grupo_sel) else ""
+        active = (
+            "outline: 2px solid #ffffff !important; outline-offset: -1px !important;"
+            if e["z"] == elem_activo["z"]
+            else ""
+        )
+        css_lines.append(
+            f'.st-key-pt_tile_{e["z"]} [data-testid="stButton"] > button {{ background-color: {bg} !important; {dim} {active} }}'
+        )
+    css_lines.append("</style>")
+    st.markdown("\n".join(css_lines), unsafe_allow_html=True)
 
-    # Ficha compacta superior (libera casi todo el ancho para las 18 columnas)
-    bg_act = colores_grupo.get(elem_activo["grupo"], "#1f6f43")
-    en_txt = f"{elem_activo['en']}" if elem_activo.get("en") is not None else "N/D"
-    rho_txt = f"{elem_activo['rho_kg_m3']} kg/m³" if elem_activo.get("rho_kg_m3") is not None else "N/D"
-    tfus_txt = f"{elem_activo['t_fus_k']} K" if elem_activo.get("t_fus_k") is not None else "N/D"
-    teb_txt = f"{elem_activo['t_eb_k']} K" if elem_activo.get("t_eb_k") is not None else "N/D"
+    # Layout principal Ptable: Panel izquierdo (tarjeta + tabla de propiedades) | Derecha (cuadrícula 18x9)
+    col_panel, col_grid = st.columns([1.05, 3.95], gap="small")
 
-    f_card, f_props = st.columns([1.2, 3.8])
-    with f_card:
+    with col_panel:
+        bg_act = colores_grupo.get(elem_activo["grupo"], "#1b5e20")
         st.markdown(
-            f'<div style="background:{bg_act};padding:12px 14px;border-radius:10px;color:#fff;">'
-            f'<div style="font-size:12px;opacity:0.92;">Z = {elem_activo["z"]} · {estado_actual} a {temp_c:g} °C</div>'
-            f'<div style="display:flex;align-items:baseline;gap:10px;">'
-            f'<span style="font-size:34px;font-weight:800;line-height:1.1;">{elem_activo["simbolo"]}</span>'
-            f'<span style="font-size:18px;font-weight:600;">{elem_activo["nombre"]}</span>'
-            f'</div>'
-            f'<div style="font-size:12px;opacity:0.92;">{elem_activo["masa_mol"]} g/mol</div>'
+            f'<div style="background:{bg_act};border:1px solid rgba(255,255,255,0.25);border-radius:4px;'
+            f'padding:14px 14px 16px;color:#fff;margin-bottom:8px;">'
+            f'<div style="display:flex;justify-content:space-between;font-size:15px;opacity:0.95;">'
+            f'<span>{elem_activo["z"]}</span><span>{elem_activo["simbolo"]}</span></div>'
+            f'<div style="font-size:48px;font-weight:800;line-height:1.05;margin:4px 0;">{elem_activo["simbolo"]}</div>'
+            f'<div style="font-size:20px;font-weight:600;line-height:1.15;">{elem_activo["nombre"]}</div>'
+            f'<div style="font-size:14px;opacity:0.92;margin-top:2px;">{elem_activo["masa_mol"]}</div>'
             f'</div>',
             unsafe_allow_html=True,
         )
-    with f_props:
-        p1, p2, p3, p4 = st.columns(4)
-        p1.metric("Familia", elem_activo["grupo"])
-        p2.metric("Densidad (ref.)", rho_txt)
-        p3.metric("Electronegatividad", en_txt)
-        p4.metric("T. fusión / eb.", f"{tfus_txt} / {teb_txt}")
+
+        en_txt = f"{elem_activo['en']}" if elem_activo.get("en") is not None else "N/D"
+        rho_txt = f"{elem_activo['rho_kg_m3']} kg/m³" if elem_activo.get("rho_kg_m3") is not None else "N/D"
+        tfus_txt = f"{elem_activo['t_fus_k']} K" if elem_activo.get("t_fus_k") is not None else "N/D"
+        teb_txt = f"{elem_activo['t_eb_k']} K" if elem_activo.get("t_eb_k") is not None else "N/D"
+
+        props_html = (
+            '<div style="background:#161b22;border:1px solid #30363d;border-radius:4px;font-size:13px;color:#e6edf3;">'
+            f'<div style="display:flex;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #21262d;"><span style="color:#8b949e;">Serie</span><span>{elem_activo["grupo"]}</span></div>'
+            f'<div style="display:flex;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #21262d;"><span style="color:#8b949e;">Estado ({temp_c:g} °C)</span><span>{estado_actual}</span></div>'
+            f'<div style="display:flex;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #21262d;"><span style="color:#8b949e;">Peso atómico</span><span>{elem_activo["masa_mol"]} g/mol</span></div>'
+            f'<div style="display:flex;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #21262d;"><span style="color:#8b949e;">Punto de fusión</span><span>{tfus_txt}</span></div>'
+            f'<div style="display:flex;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #21262d;"><span style="color:#8b949e;">Punto de ebullición</span><span>{teb_txt}</span></div>'
+            f'<div style="display:flex;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #21262d;"><span style="color:#8b949e;">Densidad (ref.)</span><span>{rho_txt}</span></div>'
+            f'<div style="display:flex;justify-content:space-between;padding:7px 10px;"><span style="color:#8b949e;">Electronegatividad</span><span>{en_txt}</span></div>'
+            '</div>'
+        )
+        st.markdown(props_html, unsafe_allow_html=True)
 
         rep_elem = (
             f"# Ficha ChemVerify — {elem_activo['nombre']} ({elem_activo['simbolo']})\n"
@@ -308,48 +345,29 @@ elif modulo == "Tabla Periódica":
             "Descargar ficha (.md)",
             rep_elem,
             file_name=f"elemento_{elem_activo['simbolo'].lower()}.md",
+            use_container_width=True,
         )
 
-    # CSS sin coincidencia parcial de subcadena (usa [data-testid="stBaseButton-secondary"] y :has)
-    css_lines = [
-        "<style>",
-        '[data-testid="stHorizontalBlock"] { gap: 3px !important; }',
-        '[data-testid="stButton"] > button { min-height: 52px !important; padding: 2px !important; border-radius: 6px !important; }',
-        '[data-testid="stButton"] > button p { font-size: 0.74rem !important; line-height: 1.08 !important; margin: 0 !important; white-space: pre-line !important; color: #ffffff !important; }',
-    ]
-    for e in ELEMENTOS:
-        bg = colores_grupo.get(e["grupo"], "#333a45")
-        dim = "opacity: 0.28 !important;" if (grupo_sel != "Todos" and e["grupo"] != grupo_sel) else ""
-        active_css = (
-            "outline: 2.5px solid #ffffff !important; box-shadow: 0 0 0 2px #0e1117 inset !important; z-index: 2;"
-            if e["z"] == elem_activo["z"]
-            else "outline: none !important; box-shadow: none !important;"
-        )
-        css_lines.append(
-            f'.st-key-pt_tile_{e["z"]} [data-testid="stButton"] > button {{ background-color: {bg} !important; border-color: rgba(255,255,255,0.22) !important; {dim} {active_css} }}'
-        )
-    css_lines.append("</style>")
-    st.markdown("\n".join(css_lines), unsafe_allow_html=True)
+    with col_grid:
+        grid_map = {
+            (e["periodo"], e["grupo_col"]): e
+            for e in ELEMENTOS
+            if e.get("periodo") and e.get("grupo_col")
+        }
+        max_fila = max((e.get("periodo", 7) for e in ELEMENTOS), default=7)
 
-    grid_map = {
-        (e["periodo"], e["grupo_col"]): e
-        for e in ELEMENTOS
-        if e.get("periodo") and e.get("grupo_col")
-    }
-    max_fila = max((e.get("periodo", 7) for e in ELEMENTOS), default=7)
-
-    for fila in range(1, max_fila + 1):
-        if fila == 8:
-            st.write("")
-        cols = st.columns(18, gap="small")
-        for c_idx in range(18):
-            e = grid_map.get((fila, c_idx + 1))
-            if not e:
-                continue
-            if cols[c_idx].button(
-                f"{e['z']}\n{e['simbolo']}",
-                key=f"pt_tile_{e['z']}",
-                use_container_width=True,
-            ):
-                st.session_state["z_activo"] = e["z"]
-                st.rerun()
+        for fila in range(1, max_fila + 1):
+            if fila == 8:
+                st.markdown('<div style="height:10px;"></div>', unsafe_allow_html=True)
+            cols = st.columns(18, gap="small")
+            for c_idx in range(18):
+                e = grid_map.get((fila, c_idx + 1))
+                if not e:
+                    continue
+                if cols[c_idx].button(
+                    f"{e['z']}\n{e['simbolo']}",
+                    key=f"pt_tile_{e['z']}",
+                    use_container_width=True,
+                ):
+                    st.session_state["z_activo"] = e["z"]
+                    st.rerun()
