@@ -228,9 +228,6 @@ elif modulo == "Conversor de Unidades":
 elif modulo == "Tabla Periódica":
     st.subheader("Tabla Periódica Interactiva")
 
-    if "z_activo" not in st.session_state:
-        st.session_state["z_activo"] = 1
-
     col_ctrl1, col_ctrl2, col_ctrl3 = st.columns([2, 1.4, 1.2])
     consulta = col_ctrl1.text_input("Buscar por símbolo, nombre o Z", placeholder="Ej. Fe, Oxígeno, 26")
     grupos = ["Todos"] + sorted({e["grupo"] for e in ELEMENTOS})
@@ -244,43 +241,19 @@ elif modulo == "Tabla Periódica":
     )
     temp_k = temp_c + 273.15
 
+    elem_activo = ELEMENTOS[0]
     if consulta.strip():
         encontrado = buscar_elemento(consulta)
         if encontrado:
-            st.session_state["z_activo"] = encontrado["z"]
-
-    # Selector nativo sin recargar (funciona en Safari y Streamlit Cloud)
-    elementos_visibles = [
-        e for e in ELEMENTOS if grupo_sel == "Todos" or e["grupo"] == grupo_sel
-    ] or ELEMENTOS
-    etiquetas = [f"{e['simbolo']} ({e['z']})" for e in elementos_visibles]
-    idx_def = next(
-        (i for i, e in enumerate(elementos_visibles) if e["z"] == st.session_state["z_activo"]),
-        0,
-    )
-
-    if hasattr(st, "pills"):
-        elegido = st.pills(
-            "Selección rápida sin recargar",
-            etiquetas,
-            default=etiquetas[idx_def],
-            key="pt_pills",
-        )
-        if elegido:
-            z_elegido = int(elegido.split("(")[-1].rstrip(")"))
-            st.session_state["z_activo"] = z_elegido
+            elem_activo = encontrado
+            st.query_params["z"] = str(elem_activo["z"])
     else:
-        accesos_iq = [1, 6, 7, 8, 11, 13, 16, 17, 26, 29, 78, 79]
-        cols_q = st.columns(len(accesos_iq))
-        for i, z_q in enumerate(accesos_iq):
-            el_q = next((e for e in ELEMENTOS if e["z"] == z_q), None)
-            if el_q and cols_q[i].button(el_q["simbolo"], key=f"quick_{z_q}", use_container_width=True):
-                st.session_state["z_activo"] = z_q
+        z_qp = st.query_params.get("z")
+        if z_qp and z_qp.isdigit():
+            match = next((e for e in ELEMENTOS if e["z"] == int(z_qp)), None)
+            if match:
+                elem_activo = match
 
-    elem_activo = next(
-        (e for e in ELEMENTOS if e["z"] == st.session_state["z_activo"]),
-        ELEMENTOS[0],
-    )
     estado_actual = estado_en_temperatura(elem_activo, temp_k)
 
     colores_grupo = {
@@ -354,28 +327,29 @@ elif modulo == "Tabla Periódica":
                 est = estado_en_temperatura(e, temp_k)
                 bg = colores_grupo.get(e["grupo"], "#333a45")
                 dim = "opacity:0.22;" if (grupo_sel != "Todos" and e["grupo"] != grupo_sel) else ""
-                active = "outline:2px solid #fff;transform:scale(1.06);z-index:2;" if e["z"] == elem_activo["z"] else ""
+                active = " pt-active" if e["z"] == elem_activo["z"] else ""
                 badge = {"Sólido": "S", "Líquido": "L", "Gas": "G"}.get(est, "·")
                 celdas.append(
-                    f'<div class="pt-cell" style="background:{bg};{dim}{active}" title="{e["nombre"]} ({est})">'
+                    f'<a class="pt-cell{active}" href="?mod=ptable&z={e["z"]}" target="_self" '
+                    f'style="background:{bg};{dim}" title="{e["nombre"]} ({est})">'
                     f'<div class="pt-top"><span>{e["z"]}</span><span>{badge}</span></div>'
                     f'<div class="pt-sym">{e["simbolo"]}</div>'
                     f'<div class="pt-mass">{e["masa_mol"]:.1f}</div>'
-                    f'</div>'
+                    f'</a>'
                 )
         grid_html = (
             '<style>'
             '.pt-grid{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:3px;font-family:-apple-system,sans-serif;}'
-            '.pt-empty{min-height:46px;}.pt-gap{min-height:10px;}'
-            '.pt-cell{min-height:46px;border-radius:5px;padding:3px 4px;color:#f8fafc;'
-            'border:1px solid rgba(255,255,255,0.16);display:flex;flex-direction:column;justify-content:space-between;}'
+            '.pt-empty{min-height:46px;}.pt-gap{height:10px;grid-column:1/-1;}'
+            '.pt-cell{min-height:46px;border-radius:5px;padding:3px 4px;color:#f8fafc !important;'
+            'text-decoration:none !important;border:1px solid rgba(255,255,255,0.16);'
+            'display:flex;flex-direction:column;justify-content:space-between;transition:transform 0.12s ease;}'
+            '.pt-cell:hover{transform:scale(1.06);border-color:#fff;z-index:3;}'
+            '.pt-active{outline:2px solid #fff;transform:scale(1.05);z-index:2;}'
             '.pt-top{display:flex;justify-content:space-between;font-size:9px;opacity:0.9;}'
             '.pt-sym{font-size:13px;font-weight:700;text-align:center;line-height:1.05;}'
             '.pt-mass{font-size:8px;text-align:center;opacity:0.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
             '</style>'
             f'<div class="pt-grid">{"".join(celdas)}</div>'
         )
-        st.components.v1.html(grid_html, height=540, scrolling=False)
-
-    with st.expander("Ver tabla completa de datos"):
-        st.dataframe(elementos_visibles, use_container_width=True, hide_index=True)
+        st.markdown(grid_html, unsafe_allow_html=True)
