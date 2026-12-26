@@ -122,6 +122,9 @@ st.markdown(
      """,
      unsafe_allow_html=True,
  )
+modulos_app = list(ICONOS_MODULO.keys())
+modulo_prev = st.session_state.get("modulo_activo", modulos_app[0])
+idx_mod = modulos_app.index(modulo_prev) if modulo_prev in modulos_app else 0
 modulo = st.sidebar.radio(
     "Secciones",
     modulos_app,
